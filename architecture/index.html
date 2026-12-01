@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Prompt to Production | Humanvoice</title>
+<meta name="description" content="Building an enterprise e-commerce system with Claude Code: architecture, design documents, diagrams and the live website.">
+<link rel="canonical" href="https://humanvoice.in/architecture/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#f3f8fd">
+<meta name="author" content="Karuppasamy Pandiyan Marimuthu">
+<meta property="og:site_name" content="Humanvoice">
+<meta property="og:type" content="article">
+<meta property="og:title" content="From Prompt to Production | Humanvoice">
+<meta property="og:description" content="Building an enterprise e-commerce system with Claude Code: architecture, design documents, diagrams and the live website.">
+<meta property="og:url" content="https://humanvoice.in/architecture/">
+<meta property="og:image" content="https://humanvoice.in/assets/og/architecture.png">
+<meta property="og:image:alt" content="From Prompt to Production: Building an Enterprise E-Commerce System with Claude Code">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="From Prompt to Production | Humanvoice">
+<meta name="twitter:description" content="Building an enterprise e-commerce system with Claude Code: architecture, design documents, diagrams and the live website.">
+<meta name="twitter:image" content="https://humanvoice.in/assets/og/architecture.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/architecture.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"From Prompt to Production: Building an Enterprise E-Commerce System with Claude Code","description":"Building an enterprise e-commerce system with Claude Code: architecture, design documents, diagrams and the live website.","url":"https://humanvoice.in/architecture/","dateModified":"2026-12-01","author":{"@type":"Person","name":"Karuppasamy Pandiyan Marimuthu"},"publisher":{"@type":"Organization","name":"Humanvoice","url":"https://humanvoice.in"},"inLanguage":"en"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://humanvoice.in/"},{"@type":"ListItem","position":2,"name":"Architecture","item":"https://humanvoice.in/architecture/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="brand" href="../">Humanvoice</a>
+<nav class="nav" aria-label="Main"><a href="../#apps">Apps</a><a href="../architecture/">Architecture</a><a href="../#contact">Contact</a></nav>
+</div></header>
+<main id="main">
+<nav class="crumbs wrap" aria-label="Breadcrumb"><a href="../">Home</a> &rsaquo; <span aria-current="page">Architecture</span></nav>
+<section class="wrap arch-hero" aria-labelledby="h-project">
+<div class="ptp">
+<p class="ptp__badge">Engineering project &middot; Agentic <span style="white-space:nowrap">E-Commerce</span></p>
+<h1 class="ptp__title" id="h-project"><span class="ptp__lead">From Prompt to Production<span class="visually-hidden">:</span></span> <span class="ptp__rest">Building an Enterprise <span style="white-space:nowrap">E-Commerce</span> System with <span style="white-space:nowrap">Claude Code</span></span></h1>
+<ol class="ptp__path" aria-label="From prompt to production"><li>Prompt</li><li>Plan</li><li>Design</li><li>Code</li><li>Test</li><li>Deploy</li><li>Production</li></ol>
+<p class="ptp__text">An online shop with five event-driven Java services, an AI assistant with guardrails, search by meaning and a manual delivery pipeline, running on one small server.</p>
+
+<p class="ptp__buttons"><a class="btn" href="high-level-design.html">Read the design</a> <a class="btn btn--ghost" href="https://ecommerce.humanvoice.in" rel="noopener nofollow">Open the live website</a></p>
+</div>
+</section>
+<div class="wrap arch-overview">
+<div class="arch-cards"><a class="card arch-card" href="high-level-design.html"><span class="eyebrow">Part 1</span><h2>High-level design</h2><p>Goals, constraints, building blocks, design decisions with their alternatives, the key flows, operations and security. Start here.</p></a><a class="card arch-card" href="diagrams.html"><span class="eyebrow">Part 2</span><h2>Architecture diagrams</h2><p>15 pictures: the whole system, the checkout saga, data, deployment, observability, security, search and the AI platform.</p></a><a class="card arch-card" href="low-level-design.html"><span class="eyebrow">Part 3</span><h2>Low-level design</h2><p>Every service and API, tables and constraints, events and queues, algorithms, Kubernetes objects, tests and failure modes.</p></a></div>
+<div class="arch-stats"><div><strong>9</strong><span>deployables: 6 Java, 2 Python, the web app</span></div><div><strong>6</strong><span>databases, one per owner</span></div><div><strong>19</strong><span>always-on pods, ~6.4 GiB reserved</span></div><div><strong>20</strong><span>network policy objects</span></div><div><strong>26</strong><span>design decisions recorded</span></div><div><strong>15</strong><span>architecture diagrams</span></div><div><strong>100 000</strong><span>products, ~1.1 M reviews</span></div></div>
+<ul class="chips"><li class="chip">Java 21 · Spring Boot 4</li><li class="chip">Next.js 16</li><li class="chip">PostgreSQL 16</li><li class="chip">RabbitMQ</li><li class="chip">Redis</li><li class="chip">Elasticsearch</li><li class="chip">K3s</li><li class="chip">Prometheus · Grafana · Tempo</li><li class="chip">Python · FastAPI · LangGraph</li><li class="chip">Neo4j</li><li class="chip">Hosted LLM, embedding, speech and vision models</li></ul>
+<figure class="arch-figure"><a href="../assets/architecture/01-architecture-overview.svg" title="Open the diagram full size"><img src="../assets/architecture/01-architecture-overview.svg" width="1500" height="1090" alt="The whole system on one page: browsers reach a single VPS through nginx and K3s&#x27;s Traefik; only the web app and the API gateway are exposed. Five Spring Boot services own their data and talk to each other only through RabbitMQ events. An AI plane (support assistant, AI worker, product graph) sits beside them and calls hosted models. Monitoring has no public address." loading="lazy" decoding="async"></a><figcaption><span>The whole system on one page: browsers reach a single VPS through nginx and K3s&#x27;s Traefik; only the web app and the API gateway are exposed. Five Spring Boot services own their data and talk to each other only through RabbitMQ events. An AI plane (support assistant, AI worker, product graph) sits beside them and calls hosted models. Monitoring has no public address.</span></figcaption></figure>
+<p class="meta">A personal learning project: the shop uses a mock bank and takes no real payments. Reviewed against the code on 2026-12-01.</p>
+</div>
+</main>
+<footer class="site-footer"><div class="wrap">
+<div><strong>Humanvoice</strong> &middot; Simple, privacy-friendly apps for families, parents, professionals and communities.<br>&copy; 2026 Karuppasamy Pandiyan Marimuthu</div>
+<nav aria-label="Guides and projects"><a href="../guides/">Guides</a><a href="../architecture/">Architecture</a></nav>
+<nav aria-label="Privacy policies"><span>Privacy:</span><a href="../where-is-my-people/privacy.html">Where is my people</a><a href="../safeplay-video-player/privacy.html">SafePlay Video Player</a><a href="../shared-ai-budget-tracker/privacy.html">Shared AI Budget Tracker</a><a href="../one-on-one-tracker/privacy.html">One On One Tracker</a><a href="../smart-gate/privacy.html">ANPR Smart Gate Tracker</a></nav>
+</div></footer>
+<script src="../assets/architecture.js" defer></script>
+</body>
+</html>

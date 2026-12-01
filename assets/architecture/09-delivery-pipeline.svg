@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 860" width="1500" height="860" role="img" aria-label="Nothing deploys by itself: pushing code only stores it. A person starts the workflow, which tests and builds only the chosen services, pushes private images tagged with the commit, then applies the manifests to the server and rolls a service back if its rollout fails.">
+<title>Delivery pipeline · manual, tested, reversible</title><desc>Nothing deploys by itself: pushing code only stores it. A person starts the workflow, which tests and builds only the chosen services, pushes private images tagged with the commit, then applies the manifests to the server and rolls a service back if its rollout fails.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#f3f8fd"/><stop offset="1" stop-color="#e6f1fb"/></linearGradient><filter id="blur" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="6"/></filter><pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.1" fill="#1d6db5" fill-opacity="0.08"/></pattern><marker id="arrow-amber" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0.5,1 L9,5 L0.5,9 L2.6,5 z" fill="#92500a"/></marker><marker id="arrow-cyan" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0.5,1 L9,5 L0.5,9 L2.6,5 z" fill="#0e6a85"/></marker><marker id="arrow-indigo" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0.5,1 L9,5 L0.5,9 L2.6,5 z" fill="#4338ca"/></marker><marker id="arrow-slate" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0.5,1 L9,5 L0.5,9 L2.6,5 z" fill="#475569"/></marker><marker id="arrow-teal" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0.5,1 L9,5 L0.5,9 L2.6,5 z" fill="#0f6b63"/></marker><marker id="arrow-violet" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0.5,1 L9,5 L0.5,9 L2.6,5 z" fill="#6d28d9"/></marker></defs>
+<rect width="1500" height="860" fill="url(#bg)"/><rect width="1500" height="860" fill="url(#dots)"/>
+<text x="40" y="52" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="800" fill="#17324d">Delivery pipeline · manual, tested, reversible</text>
+<text x="40" y="76" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#4f6479">laptop → GitHub (private) → manual workflow → GHCR → K3s on the VPS</text>
+<rect x="40" y="88" width="64" height="3" rx="1.5" fill="#4338ca"/><rect x="108" y="88" width="24" height="3" rx="1.5" fill="#0e6a85"/>
+<rect x="42" y="144" width="250" height="140" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="40" y="140" width="250" height="140" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#475569" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="40" y="154" width="4" height="112" rx="2" fill="#475569" fill-opacity="1.0" />
+<text x="58" y="166" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">1 · Laptop</text>
+<text x="58" y="183" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">develop and test locally</text>
+<text x="58" y="198" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">JUnit + Testcontainers</text>
+<text x="58" y="213" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">pytest · Vitest</text>
+<text x="58" y="228" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">docker compose: Postgres, Redis, RabbitMQ</text>
+<text x="58" y="243" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">one start script</text>
+<rect x="42" y="334" width="250" height="100" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="40" y="330" width="250" height="100" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#6d28d9" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="40" y="344" width="4" height="72" rx="2" fill="#6d28d9" fill-opacity="1.0" />
+<text x="58" y="356" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">2 · GitHub repo</text>
+<text x="58" y="373" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">private · push changes nothing</text>
+<text x="58" y="388" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">no push / PR triggers</text>
+<text x="58" y="403" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">Actions budget $0</text>
+<polyline points="165,280 165,330" fill="none" stroke="#475569" stroke-width="1.8" stroke-opacity="0.95" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-slate)"/>
+<rect x="134.48" y="295.5" width="61.040000000000006" height="19" rx="9.5" fill="#f3f8fd" fill-opacity="0.96" stroke="#475569" stroke-width="1" stroke-opacity="0.65"/>
+<text x="165.0" y="308.8" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569" fill-opacity="1.0" text-anchor="middle">git push</text>
+<rect x="42" y="474" width="250" height="120" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="40" y="470" width="250" height="120" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#92500a" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="40" y="484" width="4" height="92" rx="2" fill="#92500a" fill-opacity="1.0" />
+<text x="58" y="496" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">3 · You click Run workflow</text>
+<text x="58" y="513" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">workflow_dispatch</text>
+<text x="58" y="528" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">services: all | a comma list</text>
+<text x="58" y="543" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">ref: branch or commit</text>
+<text x="58" y="558" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">deploy: true | false (build only)</text>
+<polyline points="165,430 165,470" fill="none" stroke="#6d28d9" stroke-width="1.8" stroke-opacity="0.95" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-violet)"/>
+<rect x="330" y="130" width="620" height="470" rx="18" fill="#0f6b63" fill-opacity="0.04" stroke="#0f6b63" stroke-width="1.2" stroke-dasharray="6 5" stroke-opacity="0.55"/>
+<text x="348" y="154" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="800" fill="#0f6b63" fill-opacity="1.0" text-anchor="start" letter-spacing="1.6">JOB: BUILD  (ONE RUN PER SELECTED SERVICE, IN PARALLEL)</text>
+<rect x="362" y="179" width="175" height="120" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="360" y="175" width="175" height="120" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#0f6b63" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="360" y="189" width="4" height="92" rx="2" fill="#0f6b63" fill-opacity="1.0" />
+<text x="378" y="200" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">Java (6)</text>
+<text x="378" y="217" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">JDK 21 · ./mvnw verify</text>
+<text x="378" y="232" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">Testcontainers: real</text>
+<text x="378" y="247" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">PostgreSQL · RabbitMQ</text>
+<text x="378" y="262" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">Redis · Elasticsearch</text>
+<rect x="557" y="179" width="175" height="120" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="555" y="175" width="175" height="120" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#4338ca" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="555" y="189" width="4" height="92" rx="2" fill="#4338ca" fill-opacity="1.0" />
+<text x="573" y="200" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">web (Next.js)</text>
+<text x="573" y="217" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">Node 22 · npm ci</text>
+<text x="573" y="232" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">eslint · tsc · Vitest</text>
+<text x="573" y="247" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">fails stop the run</text>
+<rect x="752" y="179" width="170" height="120" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="750" y="175" width="170" height="120" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#6d28d9" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="750" y="189" width="4" height="92" rx="2" fill="#6d28d9" fill-opacity="1.0" />
+<text x="768" y="200" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">Python (2)</text>
+<text x="768" y="217" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">support · ai-worker</text>
+<text x="768" y="232" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">uv · pytest</text>
+<text x="768" y="247" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">real ES · RabbitMQ</text>
+<text x="768" y="262" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">· PostgreSQL</text>
+<rect x="362" y="339" width="560" height="100" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="360" y="335" width="560" height="100" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#0e6a85" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="360" y="349" width="4" height="72" rx="2" fill="#0e6a85" fill-opacity="1.0" />
+<text x="378" y="361" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">Docker build → push to GHCR (private)</text>
+<text x="378" y="378" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">tag = full commit SHA · multi-stage · non-root user</text>
+<text x="378" y="393" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">one image per service, tagged with the commit</text>
+<text x="378" y="408" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">media/photos are never baked into images</text>
+<polyline points="447,295 447,335" fill="none" stroke="#0f6b63" stroke-width="1.8" stroke-opacity="0.95" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-teal)"/>
+<rect x="422.36" y="305.5" width="49.28" height="19" rx="9.5" fill="#f3f8fd" fill-opacity="0.96" stroke="#0f6b63" stroke-width="1" stroke-opacity="0.65"/>
+<text x="447.0" y="318.8" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f6b63" fill-opacity="1.0" text-anchor="middle">green?</text>
+<polyline points="642,295 642,335" fill="none" stroke="#4338ca" stroke-width="1.8" stroke-opacity="0.95" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-indigo)"/>
+<rect x="617.36" y="305.5" width="49.28" height="19" rx="9.5" fill="#f3f8fd" fill-opacity="0.96" stroke="#4338ca" stroke-width="1" stroke-opacity="0.65"/>
+<text x="642.0" y="318.8" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#4338ca" fill-opacity="1.0" text-anchor="middle">green?</text>
+<polyline points="835,295 835,335" fill="none" stroke="#6d28d9" stroke-width="1.8" stroke-opacity="0.95" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-violet)"/>
+<rect x="810.36" y="305.5" width="49.28" height="19" rx="9.5" fill="#f3f8fd" fill-opacity="0.96" stroke="#6d28d9" stroke-width="1" stroke-opacity="0.65"/>
+<text x="835.0" y="318.8" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#6d28d9" fill-opacity="1.0" text-anchor="middle">green?</text>
+<rect x="362" y="479" width="560" height="90" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="360" y="475" width="560" height="90" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#475569" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="360" y="489" width="4" height="62" rx="2" fill="#475569" fill-opacity="1.0" />
+<text x="378" y="501" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">deploy = false?  Stop here.</text>
+<text x="378" y="518" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">an image you can deploy later</text>
+<text x="378" y="533" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">handy to check that a change builds and passes</text>
+<polyline points="640,435 640,475" fill="none" stroke="#0e6a85" stroke-width="1.8" stroke-opacity="0.95" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-cyan)"/>
+<polyline points="290,530 330,530" fill="none" stroke="#92500a" stroke-width="1.8" stroke-opacity="0.95" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-amber)"/>
+<rect x="990" y="130" width="470" height="470" rx="18" fill="#046c4e" fill-opacity="0.04" stroke="#046c4e" stroke-width="1.2" stroke-dasharray="6 5" stroke-opacity="0.55"/>
+<text x="1008" y="154" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="800" fill="#046c4e" fill-opacity="1.0" text-anchor="start" letter-spacing="1.6">JOB: DEPLOY</text>
+<circle cx="1018" cy="196" r="11" fill="#046c4e" fill-opacity="1.0"/>
+<text x="1018" y="200.2" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#f3f8fd" fill-opacity="1.0" text-anchor="middle">1</text>
+<rect x="1040" y="172" width="400" height="56" rx="10" fill="#ffffff" fill-opacity="1.0" stroke="#046c4e" stroke-width="1" stroke-opacity="0.5"/>
+<text x="1056" y="194" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">check: required secrets exist on the cluster</text>
+<text x="1056" y="212" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">database · signing key · messaging · search</text>
+<circle cx="1018" cy="266" r="11" fill="#046c4e" fill-opacity="1.0"/>
+<text x="1018" y="270.2" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#f3f8fd" fill-opacity="1.0" text-anchor="middle">2</text>
+<rect x="1040" y="242" width="400" height="56" rx="10" fill="#ffffff" fill-opacity="1.0" stroke="#046c4e" stroke-width="1" stroke-opacity="0.5"/>
+<text x="1056" y="264" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">tags: selected services get the new SHA</text>
+<text x="1056" y="282" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">the others keep their running image</text>
+<circle cx="1018" cy="336" r="11" fill="#046c4e" fill-opacity="1.0"/>
+<text x="1018" y="340.2" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#f3f8fd" fill-opacity="1.0" text-anchor="middle">3</text>
+<rect x="1040" y="312" width="400" height="56" rx="10" fill="#ffffff" fill-opacity="1.0" stroke="#046c4e" stroke-width="1" stroke-opacity="0.5"/>
+<text x="1056" y="334" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">render: kustomize build overlays/prod</text>
+<text x="1056" y="352" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">images pinned by SHA</text>
+<circle cx="1018" cy="406" r="11" fill="#046c4e" fill-opacity="1.0"/>
+<text x="1018" y="410.2" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#f3f8fd" fill-opacity="1.0" text-anchor="middle">4</text>
+<rect x="1040" y="382" width="400" height="56" rx="10" fill="#ffffff" fill-opacity="1.0" stroke="#046c4e" stroke-width="1" stroke-opacity="0.5"/>
+<text x="1056" y="404" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">apply: apply to the cluster</text>
+<text x="1056" y="422" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">manifests, policies, config maps</text>
+<circle cx="1018" cy="476" r="11" fill="#046c4e" fill-opacity="1.0"/>
+<text x="1018" y="480.2" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#f3f8fd" fill-opacity="1.0" text-anchor="middle">5</text>
+<rect x="1040" y="452" width="400" height="56" rx="10" fill="#ffffff" fill-opacity="1.0" stroke="#046c4e" stroke-width="1" stroke-opacity="0.5"/>
+<text x="1056" y="474" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">rollout: wait for each selected service</text>
+<text x="1056" y="492" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">readiness probes decide; failure → rollout undo</text>
+<circle cx="1018" cy="546" r="11" fill="#046c4e" fill-opacity="1.0"/>
+<text x="1018" y="550.2" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#f3f8fd" fill-opacity="1.0" text-anchor="middle">6</text>
+<rect x="1040" y="522" width="400" height="56" rx="10" fill="#ffffff" fill-opacity="1.0" stroke="#046c4e" stroke-width="1" stroke-opacity="0.5"/>
+<text x="1056" y="544" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">smoke: GET /api/products · GET /login</text>
+<text x="1056" y="562" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">through the public URL</text>
+<polyline points="920,385 990,385" fill="none" stroke="#0e6a85" stroke-width="1.8" stroke-opacity="0.95" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-cyan)"/>
+<rect x="933.3" y="375.5" width="43.400000000000006" height="19" rx="9.5" fill="#f3f8fd" fill-opacity="0.96" stroke="#0e6a85" stroke-width="1" stroke-opacity="0.65"/>
+<text x="955.0" y="388.8" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0e6a85" fill-opacity="1.0" text-anchor="middle">image</text>
+<rect x="40" y="640" width="1420" height="190" rx="18" fill="#b4123a" fill-opacity="0.04" stroke="#b4123a" stroke-width="1.2" stroke-dasharray="6 5" stroke-opacity="0.55"/>
+<text x="58" y="664" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="800" fill="#b4123a" fill-opacity="1.0" text-anchor="start" letter-spacing="1.6">WHY THIS IS SAFE TO RUN ON A LIVE SITE</text>
+<rect x="72" y="686" width="260" height="118" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="70" y="682" width="260" height="118" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#92500a" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="70" y="696" width="4" height="90" rx="2" fill="#92500a" fill-opacity="1.0" />
+<text x="88" y="707.5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">Manual only</text>
+<text x="88" y="728" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">a mistake in a commit cannot</text>
+<text x="88" y="743" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">reach the server by itself</text>
+<rect x="352" y="686" width="260" height="118" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="350" y="682" width="260" height="118" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#0f6b63" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="350" y="696" width="4" height="90" rx="2" fill="#0f6b63" fill-opacity="1.0" />
+<text x="368" y="707.5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">Tests first</text>
+<text x="368" y="728" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">no image is built from a red</text>
+<text x="368" y="743" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">build</text>
+<rect x="632" y="686" width="260" height="118" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="630" y="682" width="260" height="118" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#4338ca" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="630" y="696" width="4" height="90" rx="2" fill="#4338ca" fill-opacity="1.0" />
+<text x="648" y="707.5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">Partial deploys</text>
+<text x="648" y="728" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">change one service; the rest</text>
+<text x="648" y="743" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">keep their exact image</text>
+<rect x="912" y="686" width="260" height="118" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="910" y="682" width="260" height="118" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#046c4e" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="910" y="696" width="4" height="90" rx="2" fill="#046c4e" fill-opacity="1.0" />
+<text x="928" y="707.5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">Reversible</text>
+<text x="928" y="728" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">failed rollout → automatic</text>
+<text x="928" y="743" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">rollout undo of the selected</text>
+<text x="928" y="758" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">services</text>
+<rect x="1192" y="686" width="260" height="118" rx="14" fill="#17324d" fill-opacity="0.084" filter="url(#blur)"/>
+<rect x="1190" y="682" width="260" height="118" rx="14" fill="#ffffff" fill-opacity="1.0" stroke="#b4123a" stroke-width="1.1" stroke-opacity="0.55"/>
+<rect x="1190" y="696" width="4" height="90" rx="2" fill="#b4123a" fill-opacity="1.0" />
+<text x="1208" y="707.5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#17324d" fill-opacity="1.0" text-anchor="start">No secrets in Git</text>
+<text x="1208" y="728" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">they live on the server; the</text>
+<text x="1208" y="743" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">workflow only checks they</text>
+<text x="1208" y="758" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#4f6479" fill-opacity="1.0" text-anchor="start">exist</text>
+</svg>

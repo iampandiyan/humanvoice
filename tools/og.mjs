@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { SITE, PRODUCTS } from "./products.mjs";
+import { SITE, PRODUCTS, PROJECT, keepTogether } from "./products.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const BROWSERS = [
@@ -31,6 +31,24 @@ function shot(html, out, w, h) {
 const fileUrl = (rel) => pathToFileURL(path.join(ROOT, rel)).href;
 const iconOf = (p) => ["icon.png", "icon.svg"].map((f) => `assets/img/${p.slug}/${f}`).find((f) => fs.existsSync(path.join(ROOT, f)));
 const base = `html,body{margin:0;width:100%;height:100%}body{font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(135deg,#eaf3fb,#cfe3f6);color:#17324d;display:flex;align-items:center;justify-content:center}`;
+
+// Share image of the engineering project: its title and the path from prompt to production.
+// `node tools/og.mjs architecture` renders only this one.
+function projectImage() {
+  const steps = PROJECT.path.map((s, i) => `<span class="${i === PROJECT.path.length - 1 ? "end" : ""}">${s}</span>`).join("<i>&rarr;</i>");
+  shot(
+    `<meta charset="utf-8"><style>${base}body{background:linear-gradient(135deg,#1d6db5 0%,#164f86 55%,#0d3359 100%);color:#fff}.c{width:1056px}small{font-size:26px;letter-spacing:3px;text-transform:uppercase;color:#bfe3ff;font-weight:700}h1{font-size:82px;margin:18px 0 8px;letter-spacing:-2px;line-height:1.05;white-space:nowrap}h2{font-size:40px;font-weight:500;margin:0 0 42px;line-height:1.3;color:#e6f3ff}.p{display:flex;align-items:center;gap:10px}.p span{font-size:23px;font-weight:700;padding:9px 16px;border-radius:999px;border:2px solid rgba(255,255,255,.45)}.p span.end{background:#fff;color:#164f86;border-color:#fff}.p i{font-style:normal;color:#9fd2ff;font-size:22px}b{display:block;margin-top:40px;font-size:26px;color:#bfe3ff}</style>
+     <div class="c"><small>${PROJECT.badge} &middot; ${PROJECT.name}</small><h1>${PROJECT.titleLead}</h1><h2>${keepTogether(PROJECT.titleRest)}</h2><div class="p">${steps}</div><b>${SITE.name} &middot; humanvoice.in/architecture</b></div>`,
+    "assets/og/architecture.png",
+    1200,
+    630
+  );
+}
+projectImage();
+if (process.argv.includes("architecture")) {
+  fs.rmSync(tmp, { recursive: true, force: true });
+  process.exit(0);
+}
 
 // Favicon / app icons from favicon.svg
 for (const [size, out] of [[180, "apple-touch-icon.png"], [192, "assets/icons/icon-192.png"], [512, "assets/icons/icon-512.png"]]) {

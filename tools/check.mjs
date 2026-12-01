@@ -93,6 +93,24 @@ for (const file of files) {
   if (/TODO|REPLACE_|YOUR_|[Ll]orem ipsum/.test(html)) err(rel, "placeholder text found (TODO / REPLACE_ / YOUR_)");
 }
 
+// The engineering pages are generated from private design documents by another project, which filters them. This is the
+// second net on the public side: nothing that looks like a server address, a private key or an access token may ship.
+const SECRETS = {
+  "IP address": /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\.?\d)/,
+  "private key": /BEGIN [A-Z ]*PRIVATE KEY/,
+  "access token": /\b(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{5,})/,
+};
+for (const dir of ["architecture", "assets/architecture", "content/architecture"]) {
+  if (!fs.existsSync(path.join(ROOT, dir))) continue;
+  for (const name of fs.readdirSync(path.join(ROOT, dir))) {
+    const text = fs.readFileSync(path.join(ROOT, dir, name), "utf8");
+    // searched as written and with the tags removed, so a value split by highlighting is still seen
+    const views = [text, text.replace(/<[^>]*>/g, "")];
+    for (const [label, pattern] of Object.entries(SECRETS)) if (views.some((v) => pattern.test(v))) err(`${dir}/${name}`, `possible secret: ${label}`);
+  }
+}
+if (fs.existsSync(path.join(ROOT, "content/architecture/meta.json")) && !fs.existsSync(path.join(ROOT, "architecture/index.html"))) err("architecture", "not built (run node tools/build.mjs)");
+
 // Every product has its pages, and the policy text is inside the privacy page unchanged
 for (const p of PRODUCTS) {
   const need = ["index.html", "support.html", ...(p.about ? ["about.html"] : []), ...(p.hasPrivacy ? ["privacy.html"] : []), ...(p.hasDelete ? ["delete-account.html"] : []), ...(p.hasTutorial ? ["tutorial.html"] : [])];

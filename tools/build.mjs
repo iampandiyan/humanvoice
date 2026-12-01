@@ -4,7 +4,7 @@
 // Pages use relative links, so the site works both at https://<user>.github.io/humanvoice/ and at https://humanvoice.in/.
 import fs from "node:fs";
 import path from "node:path";
-import { SITE, PRODUCTS } from "./products.mjs";
+import { SITE, PRODUCTS, PROJECT, keepTogether } from "./products.mjs";
 import { GUIDES } from "./guides.mjs";
 import { VERIFIED_TEXT } from "./verified-i18n.mjs";
 
@@ -86,8 +86,24 @@ const faqLd = (faq) => ({
 });
 const publisherLd = { "@type": "Organization", name: SITE.name, url: SITE.url };
 
+// Written by the eCommerce project's publisher; without it the site builds as before, with no Architecture links.
+const ARCH_DIR = "content/architecture";
+const ARCH = exists(`${ARCH_DIR}/meta.json`) ? JSON.parse(fs.readFileSync(path.join(ROOT, ARCH_DIR, "meta.json"), "utf8")) : null;
+const archLink = (u) => (ARCH ? `<a href="${u}architecture/">Architecture</a>` : "");
+
+// The project title: a blue band with the two-line title and the path from prompt to production.
+// On the home page (a level 2 heading) it is the compact version, without the summary.
+const titleBand = (level, buttons) => `<div class="ptp${level === 1 ? "" : " ptp--compact"}">
+<p class="ptp__badge">${esc(PROJECT.badge)} &middot; ${keepTogether(esc(PROJECT.name))}</p>
+<h${level} class="ptp__title" id="h-project"><span class="ptp__lead">${esc(PROJECT.titleLead)}<span class="visually-hidden">:</span></span> <span class="ptp__rest">${keepTogether(esc(PROJECT.titleRest))}</span></h${level}>
+<ol class="ptp__path" aria-label="From prompt to production">${PROJECT.path.map((step) => `<li>${esc(step)}</li>`).join("")}</ol>
+${level === 1 ? `<p class="ptp__text">${esc(PROJECT.summary)}</p>\n` : ""}
+<p class="ptp__buttons">${buttons}</p>
+</div>`;
+const liveButton = (cls) => `<a class="${cls}" href="${PROJECT.liveUrl}" rel="noopener nofollow">Open the live website</a>`;
+
 /* ---------- page shell ---------- */
-function shell({ depth, title, description, canonicalPath, ogImage, ogAlt, ogType = "website", body, jsonLd = [], langs = "", robots = "index, follow, max-image-preview:large", extraHead = "" }) {
+function shell({ depth, title, description, canonicalPath, ogImage, ogAlt, ogType = "website", body, jsonLd = [], langs = "", robots = "index, follow, max-image-preview:large", extraHead = "", styles = [], scripts = [] }) {
   const u = up(depth);
   const canonical = `${SITE.url}/${canonicalPath}`;
   const image = ogImage ? `${SITE.url}/${ogImage}` : `${SITE.url}/assets/og/home.png`;
@@ -117,24 +133,24 @@ function shell({ depth, title, description, canonicalPath, ogImage, ogAlt, ogTyp
 <link rel="icon" href="${u}favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${u}apple-touch-icon.png">
 <link rel="manifest" href="${u}site.webmanifest">
-<link rel="stylesheet" href="${u}assets/style.css">
+<link rel="stylesheet" href="${u}assets/style.css">${styles.map((s) => `\n<link rel="stylesheet" href="${u}${s}">`).join("")}
 ${jsonLd.map(ld).join("\n")}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="wrap">
 <a class="brand" href="${u || "./"}">${SITE.name}</a>
-<nav class="nav" aria-label="Main"><a href="${u}#apps">Apps</a><a href="${u}#contact">Contact</a></nav>
+<nav class="nav" aria-label="Main"><a href="${u}#apps">Apps</a>${archLink(u)}<a href="${u}#contact">Contact</a></nav>
 </div></header>
 <main id="main"${langs ? ` data-langs="${langs}"` : ""}>
 ${body}
 </main>
 <footer class="site-footer"><div class="wrap">
 <div><strong>${SITE.name}</strong> &middot; ${esc(SITE.tagline)}<br>&copy; ${SITE.year} ${esc(SITE.owner)}</div>
-<nav aria-label="Guides"><a href="${u}guides/">Guides</a></nav>
+<nav aria-label="Guides and projects"><a href="${u}guides/">Guides</a>${archLink(u)}</nav>
 <nav aria-label="Privacy policies"><span>Privacy:</span>${PRODUCTS.map((p) => `<a href="${u}${p.slug}/privacy.html">${esc(p.name)}</a>`).join("")}</nav>
 </div></footer>
-${langs ? `<script src="${u}assets/translate.js" defer></script>` : ""}
+${langs ? `<script src="${u}assets/translate.js" defer></script>` : ""}${scripts.map((s) => `<script src="${u}${s}" defer></script>`).join("")}
 </body>
 </html>
 `;
@@ -186,7 +202,10 @@ function buildHome() {
 <div id="apps">
 ${PRODUCTS.map(layer).join("\n")}
 </div>
-<section class="wrap page" id="contact" aria-labelledby="h-contact">
+${ARCH ? `<section class="wrap project" id="project" aria-labelledby="h-project">
+${titleBand(2, `<a class="btn" href="architecture/">See the architecture</a> ${liveButton("btn btn--ghost")}`)}
+</section>
+` : ""}<section class="wrap page" id="contact" aria-labelledby="h-contact">
 <div class="card stack">
 <h2 id="h-contact">Contact</h2>
 <p>Questions, feedback or a support request about any of these apps? Email <a href="mailto:${SITE.email}">${SITE.email}</a>. We typically reply within ${SITE.replyTime}.</p>
@@ -892,6 +911,43 @@ function buildTutorial(p) {
   savePage(`${p.slug}/tutorial.html`, html, "0.5");
 }
 
+/* ---------- architecture of the engineering project (page bodies are generated by the eCommerce project) ---------- */
+function buildArchitecture() {
+  if (!ARCH) return;
+  const og = exists("assets/og/architecture.png") ? "assets/og/architecture.png" : undefined;
+  const fullTitle = `${PROJECT.titleLead}: ${PROJECT.titleRest}`;
+  for (const page of ARCH.pages) {
+    const home = page.slug === "index";
+    const rel = home ? "architecture/index.html" : `architecture/${page.slug}.html`;
+    const canonicalPath = home ? "architecture/" : rel;
+    const url = `${SITE.url}/${canonicalPath}`;
+    const trail = home ? [["Architecture", null]] : [["Architecture", "./"], [page.crumb, null]];
+    const hero = home ? `<section class="wrap arch-hero" aria-labelledby="h-project">\n${titleBand(1, `<a class="btn" href="high-level-design.html">Read the design</a> ${liveButton("btn btn--ghost")}`)}\n</section>\n` : "";
+    const body = `${crumbs(1, trail)}\n${hero}${fs.readFileSync(path.join(ROOT, ARCH_DIR, page.body), "utf8").trim()}`;
+    const crumbList = [["Home", `${SITE.url}/`], ["Architecture", `${SITE.url}/architecture/`], ...(home ? [] : [[page.crumb, url]])];
+    savePage(
+      rel,
+      shell({
+        depth: 1,
+        title: `${page.title} | ${SITE.name}`,
+        description: page.description,
+        canonicalPath,
+        ogImage: og,
+        ogAlt: fullTitle,
+        ogType: "article",
+        body,
+        styles: ["assets/architecture.css"],
+        scripts: ["assets/architecture.js"],
+        jsonLd: [
+          { "@context": "https://schema.org", "@type": "TechArticle", headline: home ? fullTitle : page.title, description: page.description, url, dateModified: ARCH.reviewed, author: { "@type": "Person", name: SITE.owner }, publisher: publisherLd, inLanguage: "en" },
+          breadcrumbLd(crumbList),
+        ],
+      }),
+      home ? "0.8" : "0.6"
+    );
+  }
+}
+
 /* ---------- 404, sitemap, robots, llms.txt, manifest ---------- */
 function build404() {
   const style = `${SITE.url}/assets/style.css`;
@@ -933,6 +989,14 @@ function buildFiles() {
     `- [All guides](${SITE.url}/guides/)`,
     ...GUIDES.map((g) => `- [${g.h1}](${SITE.url}/guides/${g.slug}.html): ${g.answer}`),
     "",
+    ...(ARCH
+      ? [
+          "## Engineering project",
+          `- [${PROJECT.titleLead}: ${PROJECT.titleRest}](${SITE.url}/architecture/): ${PROJECT.summary}`,
+          ...ARCH.pages.filter((page) => page.slug !== "index").map((page) => `- [${page.title}](${SITE.url}/architecture/${page.slug}.html): ${page.description}`),
+          "",
+        ]
+      : []),
     "## Support and privacy",
     ...PRODUCTS.flatMap((p) => [
       ...(p.about ? [`- [About ${p.name}](${SITE.url}/${p.slug}/about.html): ${p.about.seoDescription}`] : []),
@@ -980,6 +1044,7 @@ for (const p of PRODUCTS) {
 }
 buildGuidesHub();
 for (const g of GUIDES) buildGuide(g);
+buildArchitecture();
 build404();
 buildFiles();
 console.log(`Built ${pages.length} pages + sitemap.xml, robots.txt, llms.txt, site.webmanifest, 404.html`);

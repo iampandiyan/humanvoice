@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>High-level design: Agentic E-Commerce | Humanvoice</title>
+<meta name="description" content="High-level design of a multi-vendor online shop with an AI plane: goals, building blocks, design decisions, key flows, operations and security.">
+<link rel="canonical" href="https://humanvoice.in/architecture/high-level-design.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#f3f8fd">
+<meta name="author" content="Karuppasamy Pandiyan Marimuthu">
+<meta property="og:site_name" content="Humanvoice">
+<meta property="og:type" content="article">
+<meta property="og:title" content="High-level design: Agentic E-Commerce | Humanvoice">
+<meta property="og:description" content="High-level design of a multi-vendor online shop with an AI plane: goals, building blocks, design decisions, key flows, operations and security.">
+<meta property="og:url" content="https://humanvoice.in/architecture/high-level-design.html">
+<meta property="og:image" content="https://humanvoice.in/assets/og/architecture.png">
+<meta property="og:image:alt" content="From Prompt to Production: Building an Enterprise E-Commerce System with Claude Code">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="High-level design: Agentic E-Commerce | Humanvoice">
+<meta name="twitter:description" content="High-level design of a multi-vendor online shop with an AI plane: goals, building blocks, design decisions, key flows, operations and security.">
+<meta name="twitter:image" content="https://humanvoice.in/assets/og/architecture.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/architecture.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"High-level design: Agentic E-Commerce","description":"High-level design of a multi-vendor online shop with an AI plane: goals, building blocks, design decisions, key flows, operations and security.","url":"https://humanvoice.in/architecture/high-level-design.html","dateModified":"2026-12-01","author":{"@type":"Person","name":"Karuppasamy Pandiyan Marimuthu"},"publisher":{"@type":"Organization","name":"Humanvoice","url":"https://humanvoice.in"},"inLanguage":"en"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://humanvoice.in/"},{"@type":"ListItem","position":2,"name":"Architecture","item":"https://humanvoice.in/architecture/"},{"@type":"ListItem","position":3,"name":"High-level design","item":"https://humanvoice.in/architecture/high-level-design.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="brand" href="../">Humanvoice</a>
+<nav class="nav" aria-label="Main"><a href="../#apps">Apps</a><a href="../architecture/">Architecture</a><a href="../#contact">Contact</a></nav>
+</div></header>
+<main id="main">
+<nav class="crumbs wrap" aria-label="Breadcrumb"><a href="../">Home</a> &rsaquo; <a href="./">Architecture</a> &rsaquo; <span aria-current="page">High-level design</span></nav>
+<header class="wrap arch-head"><p class="eyebrow">From Prompt to Production · Part 1 of 3</p><h1>High-Level Design</h1><p class="lead">What the system is, why it is shaped this way, and how the parts fit together.</p><nav class="arch-parts" aria-label="Architecture parts"><a href="./">Overview</a><a href="high-level-design.html" aria-current="page">High-level design</a><a href="diagrams.html">Diagrams</a><a href="low-level-design.html">Low-level design</a></nav></header>
+<div class="wrap arch-layout">
+<details class="arch-toc"><summary>On this page</summary><ul><li><a href="#0-who-wrote-what-roles">0. Who wrote what (roles)</a></li><li><a href="#1-purpose-context-and-goals">1. Purpose, context and goals</a></li><li class="sub"><a href="#11-what-this-is">1.1 What this is</a></li><li class="sub"><a href="#12-goals">1.2 Goals</a></li><li class="sub"><a href="#13-non-goals">1.3 Non-goals</a></li><li class="sub"><a href="#14-users-and-their-journeys">1.4 Users and their journeys</a></li><li><a href="#2-constraints-and-drivers">2. Constraints and drivers</a></li><li><a href="#3-solution-overview">3. Solution overview</a></li><li class="sub"><a href="#31-building-blocks">3.1 Building blocks</a></li><li class="sub"><a href="#32-principles-that-shape-every-decision">3.2 Principles that shape every decision</a></li><li><a href="#4-key-architecture-decisions">4. Key architecture decisions</a></li><li><a href="#5-behaviour-the-flows-that-matter">5. Behaviour: the flows that matter</a></li><li class="sub"><a href="#51-checkout-and-compensation">5.1 Checkout and compensation</a></li><li class="sub"><a href="#52-how-events-are-sent-safely">5.2 How events are sent safely</a></li><li class="sub"><a href="#53-fulfilment-and-delivery">5.3 Fulfilment and delivery</a></li><li class="sub"><a href="#54-browsing-and-search">5.4 Browsing and search</a></li><li class="sub"><a href="#55-the-ai-data-pipeline">5.5 The AI data pipeline</a></li><li class="sub"><a href="#56-one-customer-question-and-the-gate-before-any-change">5.6 One customer question, and the gate before any change</a></li><li class="sub"><a href="#57-refund-after-delivery-a-person-decides">5.7 Refund after delivery (a person decides)</a></li><li class="sub"><a href="#58-voice-and-photos">5.8 Voice and photos</a></li><li><a href="#6-data">6. Data</a></li><li class="sub"><a href="#61-ownership">6.1 Ownership</a></li><li class="sub"><a href="#62-consistency-model">6.2 Consistency model</a></li><li class="sub"><a href="#63-money">6.3 Money</a></li><li class="sub"><a href="#64-volumes-what-the-live-system-was-loaded-with">6.4 Volumes (what the live system was loaded with)</a></li><li><a href="#7-integration-and-deployment">7. Integration and deployment</a></li><li class="sub"><a href="#71-who-talks-to-whom">7.1 Who talks to whom</a></li><li class="sub"><a href="#72-runtime-topology">7.2 Runtime topology</a></li><li class="sub"><a href="#73-delivery-pipeline">7.3 Delivery pipeline</a></li><li><a href="#8-operations">8. Operations</a></li><li class="sub"><a href="#81-observability">8.1 Observability</a></li><li class="sub"><a href="#82-reliability">8.2 Reliability</a></li><li class="sub"><a href="#83-cost-and-capacity-controls">8.3 Cost and capacity controls</a></li><li><a href="#9-security">9. Security</a></li><li><a href="#10-quality-and-testing">10. Quality and testing</a></li><li><a href="#11-risks-and-mitigations">11. Risks and mitigations</a></li><li><a href="#12-roadmap-and-status">12. Roadmap and status</a></li><li><a href="#13-glossary">13. Glossary</a></li></ul></details>
+<article class="arch-doc">
+<p><strong>System:</strong> Agentic E-Commerce, live at https://ecommerce.humanvoice.in<br />
+<strong>Scope of this document:</strong> the complete e-commerce platform (M0–M5) and the AI plane built on top of it: the AI data pipeline (M6), the support assistant (M7), the RAG track (M7.5), voice and photo checks (M8) and shopping in the chat. Last reviewed against the code on 2026-12-01.</p>
+<hr />
+<h2 id="0-who-wrote-what-roles">0. Who wrote what (roles)</h2>
+<p>The design was produced by looking at the same system through several professional roles, each owning the sections where their concerns matter.</p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Question they answered</th>
+<th>Sections</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Solution architect</strong></td>
+<td>Is the system decomposed so each part can change independently, and are the trade-offs written down?</td>
+<td>2–6</td>
+</tr>
+<tr>
+<td><strong>Backend lead</strong></td>
+<td>Can the services stay consistent without distributed transactions?</td>
+<td>5, 6 (details in the LLD)</td>
+</tr>
+<tr>
+<td><strong>Data engineer / DBA</strong></td>
+<td>Is money exact, is every table owned by one service, can data be restored?</td>
+<td>6.3, 8</td>
+</tr>
+<tr>
+<td><strong>DevOps / SRE</strong></td>
+<td>Can one small VPS run it, ship it safely and see inside it?</td>
+<td>7, 8</td>
+</tr>
+<tr>
+<td><strong>Security engineer</strong></td>
+<td>What happens when one layer fails?</td>
+<td>9</td>
+</tr>
+<tr>
+<td><strong>QA / SDET</strong></td>
+<td>Is every flow, including failures, covered by a test?</td>
+<td>10</td>
+</tr>
+<tr>
+<td><strong>Technical writer &amp; visual designer</strong></td>
+<td>Can a newcomer understand it from the pictures alone?</td>
+<td>all diagrams</td>
+</tr>
+<tr>
+<td><strong>AI / ML engineer</strong></td>
+<td>Is retrieval measured, are models swappable, does the system know when it does not know?</td>
+<td>3.1, 5.5, D16–D26</td>
+</tr>
+<tr>
+<td><strong>Trust &amp; safety / security (AI)</strong></td>
+<td>What is the worst a hostile message, review or photo can make the assistant do?</td>
+<td>5.6, 9</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="1-purpose-context-and-goals">1. Purpose, context and goals</h2>
+<h3 id="11-what-this-is">1.1 What this is</h3>
+<p>A realistic multi-vendor online shop used as a <strong>learning project</strong>: products with search, a cart, a checkout that moves money, sellers who ship, logistics who deliver, an admin who oversees everything — built the way a production system would be (event-driven, observable, secure, deployed by a pipeline), but sized for a single rented server.</p>
+<h3 id="12-goals">1.2 Goals</h3>
+<ol>
+<li>Demonstrate enterprise patterns end to end: microservices, database per service, saga, transactional outbox, idempotent consumers, CQRS-style search, double-entry ledger.</li>
+<li>Run <strong>live on a public URL</strong> so a reviewer can use it in three minutes without an account (with demo sign-in).</li>
+<li>Keep every concept explained (Study Guide) and every flow tested (including failure paths).</li>
+<li>Stay within a small budget: one VPS, $0 for CI, no always-on polling, bounded disk use.</li>
+<li>Add AI features that are <em>enhancements, never dependencies</em>: meaning-aware search, review moderation, and a support assistant that can look things up, cancel, refund and shop, with voice and photo input. Every one is measured by an evaluation set and can be switched off without breaking the shop.</li>
+</ol>
+<h3 id="13-non-goals">1.3 Non-goals</h3>
+<p>Real payment gateways, real carriers, multi-region or multi-node high availability, a mobile app, GDPR tooling, marketplace commission rules, fine-tuning models, an object store for photos, a native phone call (voice is browser-only).</p>
+<h3 id="14-users-and-their-journeys">1.4 Users and their journeys</h3>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Does</th>
+<th>Key screens / APIs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Visitor</strong></td>
+<td>browses, searches (keywords or meaning), reads reviews</td>
+<td><code>/</code>, <code>/products</code>, <code>/products/{id}</code></td>
+</tr>
+<tr>
+<td><strong>Purchaser</strong></td>
+<td>registers, tops up a wallet, builds a cart, checks out, tracks the order, cancels before shipping, reviews delivered products, asks the <strong>support assistant</strong> (typed, spoken or with a photo) to find products, edit the cart, pay, cancel or request a refund</td>
+<td><code>/cart</code>, <code>/orders</code>, <code>/wallet</code>, <code>/support</code></td>
+</tr>
+<tr>
+<td><strong>Seller</strong></td>
+<td>lists products with details and photos, manages stock, packs and ships their part of an order</td>
+<td><code>/seller</code> (workspace with sidebar: orders to ship, products, stock, list a product)</td>
+</tr>
+<tr>
+<td><strong>Logistics</strong></td>
+<td>moves shipments out for delivery and delivers them</td>
+<td><code>/logistics</code> (workspace with live counts)</td>
+</tr>
+<tr>
+<td><strong>Admin</strong></td>
+<td>sees metrics, all orders and users, cancels any order, reindexes search, <strong>decides refund requests</strong>, settles reviews the AI would not decide, reads how well the AI is doing (AI activity, moderation quality, answer quality)</td>
+<td><code>/admin</code> (workspace: overview, orders, refunds, reviews, AI quality, users)</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2-constraints-and-drivers">2. Constraints and drivers</h2>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Driver</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One VPS (Ubuntu 24.04, 16 GB+), limited storage and bandwidth</td>
+<td>K3s (lightweight Kubernetes); memory budgeted per pod; no polling timers; capped retention for metrics (7 d / 1 GB) and traces (24 h); backups are manual</td>
+</tr>
+<tr>
+<td>Deploys must be deliberate</td>
+<td>GitHub Actions is <code>workflow_dispatch</code> only; private repo; images tagged with the commit SHA</td>
+</tr>
+<tr>
+<td>Learning value</td>
+<td>Real patterns over shortcuts: choreographed saga instead of a single transaction; real Elasticsearch instead of <code>LIKE</code> only (with a database fallback)</td>
+</tr>
+<tr>
+<td>Money must be exact</td>
+<td><code>BIGINT</code> paise everywhere; ledger with postings that sum to zero; idempotency keys</td>
+</tr>
+<tr>
+<td>Public demo</td>
+<td>No default passwords, demo sign-in per role, rate limits, hardened headers</td>
+</tr>
+<tr>
+<td>Photos are large</td>
+<td>Never in Git or images; nginx serves <code>/media</code> from disk; synced by script. Customers' damage photos are shrunk and kept in PostgreSQL for 30 days</td>
+</tr>
+<tr>
+<td>Models are hosted, billed per use and change over time</td>
+<td>Model names, dimensions, cut-offs and prices are configuration; the AI plane degrades to the plain shop when a model or key is missing; spend is capped by limits in code (calls per message, messages per day, rows kept)</td>
+</tr>
+<tr>
+<td>A CPU-credit VPS</td>
+<td>The sustainable rate is the CPU baseline, not the peak: long jobs (embedding backfill) run with a duty cycle and retries; no timers poll</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="3-solution-overview">3. Solution overview</h2>
+<figure class="arch-figure"><a href="../assets/architecture/01-architecture-overview.svg" title="Open the diagram full size"><img src="../assets/architecture/01-architecture-overview.svg" width="1500" height="1090" alt="Architecture overview" loading="lazy" decoding="async"></a><figcaption><span>Architecture overview</span><a href="diagrams.html#d-01-architecture-overview">About this diagram</a></figcaption></figure>
+<h3 id="31-building-blocks">3.1 Building blocks</h3>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Technology</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Web app</strong></td>
+<td>Next.js 16 (React 19, Tailwind 4), server-side rendering</td>
+<td>All pages, role workspaces with a sidebar, the support chat (text, voice, photo), plus <em>backend-for-frontend</em> routes that keep the refresh token in an httpOnly cookie</td>
+</tr>
+<tr>
+<td><strong>API gateway</strong></td>
+<td>Spring Cloud Gateway (server-webmvc)</td>
+<td>Single entry for <code>/api</code> (ten routes): JWT verification, role rules per path, rate limiting, trusted identity headers, security headers, starts the trace. It cannot proxy a WebSocket (see D24)</td>
+</tr>
+<tr>
+<td><strong>Identity</strong></td>
+<td>Spring Boot, PostgreSQL</td>
+<td>Registration, login, refresh-token rotation, JWT signing (RS256) and the public key set (JWKS), user listing for admins</td>
+</tr>
+<tr>
+<td><strong>Catalog</strong></td>
+<td>Spring Boot, PostgreSQL, Elasticsearch</td>
+<td>Products (rich details, images), hybrid search (keywords + meaning) with facets and suggestions, reviews and ratings (derived from approved reviews), review rights and <strong>review moderation state</strong>, policy and FAQ documents and their search, the AI call log and moderation feedback</td>
+</tr>
+<tr>
+<td><strong>Order</strong></td>
+<td>Spring Boot, PostgreSQL, Redis</td>
+<td>Cart, checkout saga initiator, order and shipment state machines, seller and logistics work queues, admin order oversight, timeout sweep, <strong>refund requests</strong> after delivery</td>
+</tr>
+<tr>
+<td><strong>Inventory</strong></td>
+<td>Spring Boot, PostgreSQL</td>
+<td>Stock levels, reservations (with release and tombstones), low-stock report</td>
+</tr>
+<tr>
+<td><strong>Ledger</strong></td>
+<td>Spring Boot, PostgreSQL</td>
+<td>Mock bank: wallets, escrow, funding account, payments, refunds, seller payouts, top-ups, and the reversal of seller payouts for an approved post-delivery refund</td>
+</tr>
+<tr>
+<td><strong>Support assistant</strong></td>
+<td>Python 3.11, FastAPI, LangGraph, PostgreSQL (<code>support_db</code>)</td>
+<td>The customer-facing agent: chat, voice socket, damage-photo check, conversation memory, the paused refund workflow, the turn log and answer-quality endpoints. Calls order, catalog and ledger with the customer's own token</td>
+</tr>
+<tr>
+<td><strong>AI worker</strong></td>
+<td>Python 3.11, RabbitMQ consumer</td>
+<td>Embeds products, reviews and policy chunks; moderates reviews; builds the product graph; retries with delays and a dead-letter queue; replay by hand</td>
+</tr>
+<tr>
+<td><strong>Neo4j 5</strong></td>
+<td>one pod, Bolt only</td>
+<td>Product knowledge graph (similar, same brand, bought together, accessories): written by the AI worker, read by the assistant</td>
+</tr>
+<tr>
+<td><strong>Hosted models</strong></td>
+<td>OpenRouter (embeddings, vision), Together (chat, moderation), Sarvam (speech)</td>
+<td>Called over HTTPS, configured by name; an optional Phoenix trace viewer exists but is scaled to 0</td>
+</tr>
+<tr>
+<td><strong>PostgreSQL 16</strong></td>
+<td>one instance, six databases</td>
+<td>System of record, one database per owner (five services and the support assistant)</td>
+</tr>
+<tr>
+<td><strong>RabbitMQ 3.13</strong></td>
+<td>topic exchange <code>ecom.events</code> + dead-letter exchange</td>
+<td>Asynchronous events between Order, Inventory, Ledger and Catalog, and to the AI worker and the support assistant</td>
+</tr>
+<tr>
+<td><strong>Redis 7</strong></td>
+<td>password, no persistence</td>
+<td>Shopping carts (30-day TTL, size limits)</td>
+</tr>
+<tr>
+<td><strong>Elasticsearch 8</strong></td>
+<td>single node, login required</td>
+<td>Product search index behind an alias, with one vector field per embedding model; policy chunks (<code>kb_chunks</code>); a capped sample of reviews</td>
+</tr>
+<tr>
+<td><strong>Prometheus · Grafana · Tempo</strong></td>
+<td>provisioned from files</td>
+<td>Metrics, six dashboards and traces; no public address</td>
+</tr>
+<tr>
+<td><strong>nginx + Traefik</strong></td>
+<td>host nginx terminates TLS; Traefik routes inside K3s</td>
+<td>Edge</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-principles-that-shape-every-decision">3.2 Principles that shape every decision</h3>
+<ol>
+<li><strong>Each service owns its data.</strong> No shared tables, no cross-database joins, no cross-service foreign keys.</li>
+<li><strong>Services talk through events, not calls</strong>, wherever a business process crosses services. The only synchronous calls are read-only lookups (prices, product owner, public keys).</li>
+<li><strong>Every state change that must be announced is written in the same transaction</strong> as the change (outbox); every consumer is idempotent (inbox). Delivery is at-least-once; effects are exactly-once.</li>
+<li><strong>Fail closed.</strong> Default-deny networking, tokens checked twice, role rules at the gateway <em>and</em> the service.</li>
+<li><strong>Cheap when idle.</strong> Nothing polls; timers are slow safety nets.</li>
+<li><strong>Everything is observable and every change is tested.</strong></li>
+<li><strong>The model proposes, the code decides.</strong> Nothing a language model says changes data by itself: identity is never a model parameter, money and state changes need the customer's own plain yes checked in code, and a person decides refunds after delivery.</li>
+<li><strong>AI is optional and measured.</strong> Each AI feature has an off switch, a fallback, and an evaluation set with a gate.</li>
+</ol>
+<hr />
+<h2 id="4-key-architecture-decisions">4. Key architecture decisions</h2>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Decision</th>
+<th>Alternatives considered</th>
+<th>Why this one</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td><strong>Five services with a database each</strong></td>
+<td>Modular monolith; shared database</td>
+<td>Teaches boundaries and eventual consistency; each part can be redeployed alone; the VPS comfortably runs six JVMs</td>
+</tr>
+<tr>
+<td>D2</td>
+<td><strong>Choreographed saga</strong> (Order → Inventory → Ledger → Order)</td>
+<td>Orchestrator service; two-phase commit</td>
+<td>No central coordinator to fail; no distributed transaction; each step is local and compensable (diagram 02)</td>
+</tr>
+<tr>
+<td>D3</td>
+<td><strong>Transactional outbox + idempotent inbox</strong></td>
+<td>Publish inside the transaction; dual write</td>
+<td>A crash can neither lose an event nor apply one twice (diagram 03)</td>
+</tr>
+<tr>
+<td>D4</td>
+<td><strong>Event-driven relay</strong> (send after commit) with a slow safety net</td>
+<td>Fixed-rate polling every 300 ms</td>
+<td>Zero idle load on a small VPS, millisecond latency; the safety net preserves at-least-once after crashes</td>
+</tr>
+<tr>
+<td>D5</td>
+<td><strong>RabbitMQ topic exchange</strong>, one durable queue per service, DLQ per queue</td>
+<td>Kafka; direct HTTP callbacks</td>
+<td>Right size for the workload; routing keys describe the saga; dead-lettering is built in</td>
+</tr>
+<tr>
+<td>D6</td>
+<td><strong>JWT RS256 + JWKS</strong>, short access token (15 min), rotating refresh token in an httpOnly SameSite=Strict cookie</td>
+<td>Sessions; shared HMAC secret</td>
+<td>Services verify tokens with a public key and never hold a signing secret; the browser JavaScript never sees the refresh token</td>
+</tr>
+<tr>
+<td>D7</td>
+<td><strong>Gateway AND service both authorise</strong></td>
+<td>Trust the gateway only</td>
+<td>A mistake or bypass in one layer does not expose data</td>
+</tr>
+<tr>
+<td>D8</td>
+<td><strong>Elasticsearch for search, PostgreSQL fallback</strong></td>
+<td>PostgreSQL full-text only</td>
+<td>Facets, relevance, suggestions; if Elasticsearch is down the shop still lists and searches (without facets)</td>
+</tr>
+<tr>
+<td>D9</td>
+<td><strong>Ratings are derived from reviews</strong>, recomputed under a row lock</td>
+<td>Store a rating the seller/loader sets</td>
+<td>The number shown always equals the reviews shown</td>
+</tr>
+<tr>
+<td>D10</td>
+<td><strong>Double-entry ledger</strong> with escrow</td>
+<td>A <code>balance</code> column updated in place</td>
+<td>Auditable, balanced by construction, refunds and payouts are just more postings</td>
+</tr>
+<tr>
+<td>D11</td>
+<td><strong>Per-seller shipments; order status follows shipments</strong></td>
+<td>One status per order</td>
+<td>Multi-vendor orders ship and arrive at different times</td>
+</tr>
+<tr>
+<td>D12</td>
+<td><strong>K3s + Kustomize, manual GitHub workflow</strong></td>
+<td>Docker Compose in production; auto-deploy on push</td>
+<td>Real Kubernetes skills on one node; a person decides when production changes</td>
+</tr>
+<tr>
+<td>D13</td>
+<td><strong>Default-deny NetworkPolicies, tested on a real K3s</strong></td>
+<td>Trust the cluster network</td>
+<td>Limits what a compromised pod can reach; the test derives the rules from the manifests so they cannot drift (diagram 07)</td>
+</tr>
+<tr>
+<td>D14</td>
+<td><strong>Metrics + traces + trace-id logs; no log server</strong></td>
+<td>Add Loki</td>
+<td>Loki would cost memory and disk; trace ids in log lines give most of the value</td>
+</tr>
+<tr>
+<td>D15</td>
+<td><strong>Backups are manual</strong></td>
+<td>Nightly CronJob</td>
+<td>Limited disk; the job, the restore drill and the off-server copy script are ready to use when wanted</td>
+</tr>
+<tr>
+<td>D16</td>
+<td><strong>Hosted models behind configuration; AI is an enhancement, never a dependency</strong></td>
+<td>Self-hosted embedding servers; hard-coded model names</td>
+<td>A self-hosted model hit memory and CPU-credit limits on the VPS; nine hosted models were measured and <code>bge-m3</code> won on stated rules. Switching a model is config + backfill + <code>eval</code>, with the old vector field kept until the switch (diagram 12)</td>
+</tr>
+<tr>
+<td>D17</td>
+<td><strong>Hybrid search in one Elasticsearch request</strong> (BM25 + kNN, similarity cut-off) with a keyword fallback</td>
+<td>Separate vector database; RRF (needs a paid tier)</td>
+<td>Filters and facets keep working; one request keeps them coherent; embedding service down means plain keywords. Measured: held-out nDCG 0.88 against 0.50 for keywords on the full catalogue</td>
+</tr>
+<tr>
+<td>D18</td>
+<td><strong>Pre-moderate reviews: free rules first, then a model, strict parse, fail closed to a human</strong></td>
+<td>Publish then remove; model decides everything</td>
+<td>Abuse is never shown; a prompt injection can at worst change one review's status; rules remove most model calls</td>
+</tr>
+<tr>
+<td>D19</td>
+<td><strong>The model proposes, the code decides</strong></td>
+<td>Let the agent call write tools directly</td>
+<td>A change is parked, the customer is asked by a code-written question, only a plain "yes" in the next message runs it after the state is read again (diagram 13)</td>
+</tr>
+<tr>
+<td>D20</td>
+<td><strong>Identity is never a model parameter</strong></td>
+<td><code>user_id</code> as a tool argument</td>
+<td>The support service builds the caller from gateway headers and forwards the customer's own token; other people's orders answer 404; no tool accepts a user id or an amount</td>
+</tr>
+<tr>
+<td>D21</td>
+<td><strong>A refund after delivery is a request decided by a person, paused as a separate workflow</strong></td>
+<td>Auto-refund; block the chat while waiting</td>
+<td>The sellers were already paid, so reversing is a human decision. The wait is a LangGraph thread saved in PostgreSQL and resumed by an event, so it survives restarts and the customer can keep chatting. (Cancelling before shipping still refunds by itself.)</td>
+</tr>
+<tr>
+<td>D22</td>
+<td><strong>Policies and FAQs are documents: chunked, embedded, searched, cited, abstained on</strong></td>
+<td>Paste policies into the prompt</td>
+<td>Retrieval can be measured (recall, abstention, false-abstain); answers carry citations checked against what was retrieved; "I could not find that" is a correct answer</td>
+</tr>
+<tr>
+<td>D23</td>
+<td><strong>A product graph in Neo4j for relationship questions</strong> (GraphRAG)</td>
+<td>Words or embeddings only</td>
+<td>"Similar", "same brand", "bought together" and two-hop accessories are relationships; <code>eval-graph</code> compares it with words and embeddings. Optional and switchable off</td>
+</tr>
+<tr>
+<td>D24</td>
+<td><strong>The voice WebSocket is routed by the Ingress straight to the support pod</strong></td>
+<td>Proxy it through the gateway</td>
+<td>Spring Cloud Gateway Server WebMVC 5.0.4 cannot proxy a WebSocket (found on first deploy). An Exact route, a one-time ticket minted by an authenticated call, an Origin check and a network rule keep it as safe as the gateway path</td>
+</tr>
+<tr>
+<td>D25</td>
+<td><strong>Payment in the chat needs a fingerprint-checked yes</strong></td>
+<td>Let the model call checkout</td>
+<td>The confirmation lists items, quantities, prices, total and wallet; the yes pays only if the cart still matches; the same idempotency key makes a repeated yes harmless</td>
+</tr>
+<tr>
+<td>D26</td>
+<td><strong>Evaluation sets with gates, a feedback loop and a free offline mode</strong></td>
+<td>Manual spot checks</td>
+<td>Harmful changes and leaks must be zero; real failures (thumbs, admin verdicts) are merged into the golden sets; <code>eval-support --offline</code> runs the worst-case scripted models with no key before every deploy</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="5-behaviour-the-flows-that-matter">5. Behaviour: the flows that matter</h2>
+<h3 id="51-checkout-and-compensation">5.1 Checkout and compensation</h3>
+<figure class="arch-figure"><a href="../assets/architecture/02-checkout-saga.svg" title="Open the diagram full size"><img src="../assets/architecture/02-checkout-saga.svg" width="1500" height="1010" alt="Checkout saga" loading="lazy" decoding="async"></a><figcaption><span>Checkout saga</span><a href="diagrams.html#d-02-checkout-saga">About this diagram</a></figcaption></figure>
+<ol>
+<li>The purchaser's cart lives in Redis. <strong>POST /api/orders</strong> with an <code>Idempotency-Key</code> creates the order (<code>PENDING_PAYMENT</code>) and its first event in one transaction and answers immediately.</li>
+<li><strong>Inventory</strong> reserves stock (all lines or none) and announces <code>stock-reserved</code> or <code>reservation-failed</code>.</li>
+<li><strong>Ledger</strong> moves the amount from the buyer's wallet to escrow and announces <code>payment-completed</code> or <code>payment-failed</code>.</li>
+<li><strong>Order</strong> marks the order <code>PAID</code> and creates one shipment per seller; or cancels it and announces <code>order.cancelled</code> so that stock is released and money refunded.</li>
+<li>A sweep cancels orders nobody paid within 2 minutes; a payment that arrives afterwards is refunded automatically.</li>
+</ol>
+<h3 id="52-how-events-are-sent-safely">5.2 How events are sent safely</h3>
+<figure class="arch-figure"><a href="../assets/architecture/03-outbox-and-trace.svg" title="Open the diagram full size"><img src="../assets/architecture/03-outbox-and-trace.svg" width="1500" height="900" alt="Outbox and trace" loading="lazy" decoding="async"></a><figcaption><span>Outbox and trace</span><a href="diagrams.html#d-03-outbox-and-trace">About this diagram</a></figcaption></figure>
+<h3 id="53-fulfilment-and-delivery">5.3 Fulfilment and delivery</h3>
+<figure class="arch-figure"><a href="../assets/architecture/04-order-and-shipment-states.svg" title="Open the diagram full size"><img src="../assets/architecture/04-order-and-shipment-states.svg" width="1500" height="900" alt="States" loading="lazy" decoding="async"></a><figcaption><span>States</span><a href="diagrams.html#d-04-order-and-shipment-states">About this diagram</a></figcaption></figure>
+<p>Sellers move their shipment <code>PENDING → PROCESSING → SHIPPED</code>; logistics move it <code>OUT_FOR_DELIVERY → DELIVERED</code>. When a shipment is delivered, an event grants the buyer the right to review exactly those products and tells the ledger to pay the seller out of escrow. The order's status is derived from its shipments.</p>
+<h3 id="54-browsing-and-search">5.4 Browsing and search</h3>
+<p>Visitors never need an account. The product list and search call Catalog through the gateway; Catalog queries Elasticsearch (BM25 over name, brand, category, type, highlights and specs; filters and multi-select facets; sort by relevance, price, rating, newest or discount; suggestions) and falls back to PostgreSQL if Elasticsearch is unreachable (with a 15-second cool-down so a dead search engine costs one failed call, not one per request).</p>
+<p>The search index is kept honest: a saved product is written to it at once, and the same change is also queued (through the outbox) so that a failed write is repeated. Writes are version-guarded, so a late or repeated message can never replace newer data; a rebuild catches up on changes made while it ran, and an on-demand reconcile compares the index with PostgreSQL and repairs it.</p>
+<h3 id="55-the-ai-data-pipeline">5.5 The AI data pipeline</h3>
+<figure class="arch-figure"><a href="../assets/architecture/12-ai-platform.svg" title="Open the diagram full size"><img src="../assets/architecture/12-ai-platform.svg" width="1500" height="1010" alt="AI platform" loading="lazy" decoding="async"></a><figcaption><span>AI platform</span><a href="diagrams.html#d-12-ai-platform">About this diagram</a></figcaption></figure>
+<p>Everything on the write side starts as an event written in the same transaction as the change (the outbox again), so the AI plane never needs to poll the shop.</p>
+<ol>
+<li><strong>Products.</strong> A saved product publishes <code>product.changed</code>. The AI worker composes the descriptive text, hashes it together with the model, dimensions, prefix and template version, and skips the work when the hash is unchanged or the event is older than the stored vector. Otherwise it embeds the text and does a <em>scripted partial update</em> of the vector field (never creating a document). Seeded products are embedded by a backfill, because the seed writes straight to the database.</li>
+<li><strong>Search.</strong> The catalog embeds the query (short timeout, cool-down, cache) and sends <strong>one</strong> Elasticsearch request: BM25 plus a kNN clause with a similarity cut-off, plus the usual filters and facets. Embedding service down: keywords. Elasticsearch down: PostgreSQL.</li>
+<li><strong>Reviews.</strong> A new review is stored <code>PENDING</code> and announced (<code>review.submitted</code>). The worker applies free rules (no words approves; phone, e-mail, links, promotion reject), otherwise asks a model for a strict JSON verdict; anything odd escalates to a human queue. The verdict returns as <code>ai.review-moderated</code>; the catalog applies it with a conditional update. Approved reviews are embedded (a capped sample of the seeded 1.1 million plus every new one).</li>
+<li><strong>Policies and FAQs.</strong> An admin edits <code>kb_documents</code>; <code>kb.document.changed</code> makes the worker chunk them (heading-aware, overlap, hash per chunk) and embed them into <code>kb_chunks</code>.</li>
+<li><strong>Graph.</strong> The worker upserts products with their brand, category, type and attributes, policy topics, and "bought together" counts (stored once per product pair) into Neo4j; the assistant only reads it.</li>
+<li><strong>Failures.</strong> A transient failure goes through delay queues (10 s, 1 min, 10 min) and then the <code>.dlq</code>; a poison message goes there at once; an operator fixes the cause and replays (idempotent).</li>
+</ol>
+<p>For one step-by-step walk through Elasticsearch (index creation, load, indexing, embedding, search, return values, and where RabbitMQ and Redis do and do not take part), see section 6.13 of the <a href="low-level-design.html">Low-Level Design</a>.</p>
+<h3 id="56-one-customer-question-and-the-gate-before-any-change">5.6 One customer question, and the gate before any change</h3>
+<figure class="arch-figure"><a href="../assets/architecture/13-support-safety.svg" title="Open the diagram full size"><img src="../assets/architecture/13-support-safety.svg" width="1500" height="1040" alt="Support safety" loading="lazy" decoding="async"></a><figcaption><span>Support safety</span><a href="diagrams.html#d-13-support-safety">About this diagram</a></figcaption></figure>
+<p>A signed-in customer writes, speaks or sends a photo. The gateway verifies the token and rate-limits; the support service plans which sources to use, runs a LangGraph agent with a hard budget (6 model calls, 8 tool calls per message), and answers from four read-only sources: hybrid product search, the product's approved reviews (read back from the database so a rejected review can never be quoted), policy search, and the graph — plus the customer's own orders, wallet and cart through their own token. Answers cite <code>[R#]</code> / <code>[P#]</code> and the citations are checked against what was really retrieved; when nothing matched, the right answer is "I could not find that".</p>
+<p>A <strong>change</strong> (cancel, refund request, pay) never runs because the model asked. The request is validated against the real order, <em>parked</em>, and the customer receives a question written by code with the exact items, total and wallet. Only a following message that is a plain yes runs it, after the state is read again; a cart fingerprint must still match; the idempotency key makes a repeated yes return the first order.</p>
+<h3 id="57-refund-after-delivery-a-person-decides">5.7 Refund after delivery (a person decides)</h3>
+<p>Cancelling before shipping refunds from escrow automatically. After delivery the sellers have been paid, so the customer's request (from the chat, the order page or a damage photo) becomes a <code>refund_requests</code> row. An administrator approves or rejects it. Approval publishes <code>order.refund-approved</code> with one allocation per shipment; the ledger reverses each seller payout into the buyer's wallet, all or nothing, failing loudly rather than overdrawing a seller, and announces <code>ledger.refund-completed</code>, which the order records so the order page can say "₹X refunded to your wallet". Rejection or approval also publishes <code>order.refund-decided</code>, which resumes the paused assistant workflow and notifies the customer in the chat.</p>
+<h3 id="58-voice-and-photos">5.8 Voice and photos</h3>
+<ul>
+<li><strong>Voice.</strong> The browser opens a WebSocket to the support pod with a one-time ticket from an authenticated call. Speech-to-text and text-to-speech are Sarvam, chosen by setting; the agent turn is the same code path as the typed chat, with a note asking for words-for-numbers in the spoken language.</li>
+<li><strong>Damage photo.</strong> A delivered order's photo is shrunk and cleaned in the browser and the service, judged by one vision-model call into a schema-checked verdict, and stored. The customer chooses to send it to the store team, which files an ordinary refund request. The verdict is evidence for the administrator; it never refunds and never skips the review.</li>
+</ul>
+<hr />
+<h2 id="6-data">6. Data</h2>
+<figure class="arch-figure"><a href="../assets/architecture/06-data-model.svg" title="Open the diagram full size"><img src="../assets/architecture/06-data-model.svg" width="1500" height="1250" alt="Data model" loading="lazy" decoding="async"></a><figcaption><span>Data model</span><a href="diagrams.html#d-06-data-model">About this diagram</a></figcaption></figure>
+<h3 id="61-ownership">6.1 Ownership</h3>
+<p>Identity: users, refresh tokens. Catalog: products, reviews (with moderation state), review rights, policy documents, the AI call log, moderation feedback. Order: orders, items, shipments, histories, refund requests. Inventory: stock, reservations. Ledger: accounts, transactions, postings. Support (Python): LangGraph checkpoints, conversations, turns, notifications, daily usage, damage claims. Every event-publishing service also owns an <code>outbox</code> and an <code>inbox</code>. Derived stores are rebuildable: Elasticsearch (vectors, <code>kb_chunks</code>, reviews) and Neo4j are filled from events and backfills.</p>
+<h3 id="62-consistency-model">6.2 Consistency model</h3>
+<p>Within a service: ACID. Across services: <strong>eventual</strong>, driven by events, with idempotency keys (<code>Idempotency-Key</code> on checkout, <code>pay:&lt;order&gt;</code> on payments, <code>payout:&lt;shipment&gt;</code> on payouts) and inboxes so replays are harmless.</p>
+<h3 id="63-money">6.3 Money</h3>
+<p>Integers in paise (<code>BIGINT</code>), never floating point; a <code>CHECK</code> forbids negative wallet and escrow balances; the ledger writes balanced postings (diagram 08).</p>
+<figure class="arch-figure"><a href="../assets/architecture/08-ledger-money-flows.svg" title="Open the diagram full size"><img src="../assets/architecture/08-ledger-money-flows.svg" width="1500" height="860" alt="Ledger" loading="lazy" decoding="async"></a><figcaption><span>Ledger</span><a href="diagrams.html#d-08-ledger-money-flows">About this diagram</a></figcaption></figure>
+<h3 id="64-volumes-what-the-live-system-was-loaded-with">6.4 Volumes (what the live system was loaded with)</h3>
+<p>100 000 products (Elasticsearch index + database), ~1.1 million reviews, 50 sellers, 100 purchasers and a week of ~1 000 orders/day of simulated history. All seeded through a deterministic generator (<code>ai/seed</code>). The full embedding backfill of 100 024 products took 3 975 s on the VPS (about 25 products/s); the vectors add roughly 440 MB to the index estimate for a 384-dimension model (the current model has 1 024 dimensions, so measure again before relying on that number).</p>
+<hr />
+<h2 id="7-integration-and-deployment">7. Integration and deployment</h2>
+<h3 id="71-who-talks-to-whom">7.1 Who talks to whom</h3>
+<figure class="arch-figure"><a href="../assets/architecture/07-who-talks-to-whom.svg" title="Open the diagram full size"><img src="../assets/architecture/07-who-talks-to-whom.svg" width="1800" height="940" alt="Dependency matrix" loading="lazy" decoding="async"></a><figcaption><span>Dependency matrix</span><a href="diagrams.html#d-07-who-talks-to-whom">About this diagram</a></figcaption></figure>
+<h3 id="72-runtime-topology">7.2 Runtime topology</h3>
+<figure class="arch-figure"><a href="../assets/architecture/05-deployment-and-memory.svg" title="Open the diagram full size"><img src="../assets/architecture/05-deployment-and-memory.svg" width="1500" height="980" alt="Deployment" loading="lazy" decoding="async"></a><figcaption><span>Deployment</span><a href="diagrams.html#d-05-deployment-and-memory">About this diagram</a></figcaption></figure>
+<p>Nineteen always-on pods reserve about <strong>6.4 GiB</strong> of memory (12.6 GiB at the limits; the figures are computed from the manifests in diagram 05). Elasticsearch and Neo4j are the largest. The monitoring pods and the whole AI plane (support, AI worker, Neo4j) can be scaled to zero without breaking the shop: search falls back to keywords and new reviews wait as pending. The Ingress has three routes: <code>/api/support/voice</code> (exact, straight to the support pod), <code>/api</code> (gateway) and <code>/</code> (web).</p>
+<h3 id="73-delivery-pipeline">7.3 Delivery pipeline</h3>
+<figure class="arch-figure"><a href="../assets/architecture/09-delivery-pipeline.svg" title="Open the diagram full size"><img src="../assets/architecture/09-delivery-pipeline.svg" width="1500" height="860" alt="Pipeline" loading="lazy" decoding="async"></a><figcaption><span>Pipeline</span><a href="diagrams.html#d-09-delivery-pipeline">About this diagram</a></figcaption></figure>
+<p>Pushing code never deploys. A person runs the workflow, choosing which of the nine deployables to build (six Java services, the web app and the two Python services). Tests run first (Maven for Java, npm for the web app, pytest with real containers for Python); images are pushed privately; the deploy step checks that required secrets exist, applies the manifests, waits for each rollout, smoke-tests the public URL (including that <code>/api/support/me</code> answers 401 to an anonymous caller) and rolls the selected services back if one fails.</p>
+<hr />
+<h2 id="8-operations">8. Operations</h2>
+<h3 id="81-observability">8.1 Observability</h3>
+<figure class="arch-figure"><a href="../assets/architecture/10-observability.svg" title="Open the diagram full size"><img src="../assets/architecture/10-observability.svg" width="1500" height="980" alt="Observability" loading="lazy" decoding="async"></a><figcaption><span>Observability</span><a href="diagrams.html#d-10-observability">About this diagram</a></figcaption></figure>
+<p>Prometheus scrapes every minute (7 days / 1 GB cap, six jobs); Tempo keeps 24 hours of traces; Grafana is provisioned from files with six dashboards: checkout and events, services, databases and messaging, <strong>AI pipeline</strong>, <strong>AI calls</strong> (cost, tokens, latency, outcome) and <strong>Support assistant</strong> (turns, tool calls, guardrail actions, refund workflows, voice stage timings). Monitoring is private. Business metrics (events published/consumed/failed/unroutable, outbox backlog) make a stuck saga visible before a customer notices. AI spans carry counts and ids, never the customer's text; an opt-in, redacted <strong>AI activity log</strong> (capped by age and rows) is the only place query text is kept, and the admin sees it in a page.</p>
+<h3 id="82-reliability">8.2 Reliability</h3>
+<ul>
+<li><strong>Idempotency everywhere</strong> (checkout key, ledger keys, inbox) — retries are safe.</li>
+<li><strong>Dead-letter queues</strong> hold messages that failed five times.</li>
+<li><strong>The search index cannot drift unnoticed:</strong> version-guarded writes, a queued second write, catch-up after a rebuild and an on-demand reconcile.</li>
+<li><strong>Backups:</strong> manual job writes checksummed dumps with row counts; a restore drill proves they restore; a copy is also kept off the server.</li>
+<li><strong>Rollback:</strong> failed rollouts are undone automatically.</li>
+<li><strong>Graceful degradation:</strong> Elasticsearch down → database search; embedding service down → keyword search; moderation model unset → reviews wait as pending; chat model down → the chat says "try again" and nothing changes; support pod down → refund decisions wait in a durable queue; monitoring down → shop unaffected.</li>
+</ul>
+<h3 id="83-cost-and-capacity-controls">8.3 Cost and capacity controls</h3>
+<p>No polling timers (outbox relay reacts to commits; health checks every 10–60 s; metrics every minute); retention caps; images never contain photos; the CI budget is $0 because builds only run on demand. Model spend is bounded by code: calls per message, messages per customer per day, a capped review sample, an embedding cache, and <code>prune</code> for old turns and photos. A typical real-model evaluation run costs cents (95 cases about $0.15).</p>
+<hr />
+<h2 id="9-security">9. Security</h2>
+<figure class="arch-figure"><a href="../assets/architecture/11-security-layers.svg" title="Open the diagram full size"><img src="../assets/architecture/11-security-layers.svg" width="1500" height="960" alt="Security layers" loading="lazy" decoding="async"></a><figcaption><span>Security layers</span><a href="diagrams.html#d-11-security-layers">About this diagram</a></figcaption></figure>
+<p>Seven layers from edge to operations, each assuming that the one outside it can fail.</p>
+<p><strong>AI-specific controls</strong> (the model is treated as an untrusted component that is sometimes persuaded):</p>
+<ul>
+<li><em>No authority in the model's hands:</em> tools take no user id and no amount; extra arguments are refused; the customer's token lives only in a per-request closure and is never stored (a test inspects the database for it).</li>
+<li><em>Confirmation in code:</em> a change needs a plain yes in a separate message; the payment's cart fingerprint must still match; a refund after delivery needs a person.</li>
+<li><em>Prompt injection:</em> retrieved text (reviews, product descriptions, policies, photos) is data. The worst a hostile review can do is fill a capped, visible cart; scripted "obedient" models in the evaluation prove it cannot pay or refund.</li>
+<li><em>Output checks:</em> citations must exist, product ids must have been shown, links are limited to <code>/products/&lt;id&gt;</code> and <code>/orders/&lt;id&gt;</code>, token-shaped strings are replaced.</li>
+<li><em>Data:</em> PII is redacted in the activity log and the turn log; photos are shrunk, cleaned, served <code>no-store</code> to administrators only, and pruned after 30 days; each policy document carries an audience.</li>
+<li><em>Network:</em> default-deny network policies decide which pods may call the AI services.</li>
+</ul>
+<hr />
+<h2 id="10-quality-and-testing">10. Quality and testing</h2>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Tooling</th>
+<th>What it proves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit</td>
+<td>JUnit 5, Mockito, AssertJ</td>
+<td>state machines, money math, throttles, predicates</td>
+</tr>
+<tr>
+<td>Integration</td>
+<td>Spring Boot Test + Testcontainers (real PostgreSQL, RabbitMQ, Redis, Elasticsearch)</td>
+<td>repositories, REST and security per role, Flyway migrations, saga steps, outbox/inbox, dead-lettering, traces across hops</td>
+</tr>
+<tr>
+<td>Contract</td>
+<td>event JSON tests</td>
+<td>producers and consumers agree on event shapes</td>
+</tr>
+<tr>
+<td>Web</td>
+<td>Vitest + Testing Library</td>
+<td>components, BFF routes, security headers</td>
+</tr>
+<tr>
+<td>Data tooling</td>
+<td>pytest + Testcontainers</td>
+<td>seeders obey the services' rules; backup scripts against real PostgreSQL; <strong>monitoring configs against the real Prometheus, Grafana, Tempo and RabbitMQ images</strong>; <strong>network policies against a real K3s</strong></td>
+</tr>
+<tr>
+<td>AI services</td>
+<td>pytest (fakes, real PostgreSQL, RabbitMQ, Elasticsearch, Neo4j)</td>
+<td>worker handlers (idempotent, stale, duplicate, poison), moderation rules and strict parsing, chunking, graph upserts, the agent gate (nothing changes before the yes, hostile text, cross-customer access), the paused refund workflow across a restart, manifests against the settings loaders</td>
+</tr>
+<tr>
+<td>AI evaluation</td>
+<td><code>eval-support</code>, <code>eval-kb</code>, <code>eval-graph</code>, <code>eval-moderation</code>, <code>eval</code> (search), <code>eval-voice</code></td>
+<td>labelled sets with gates (0 harmful changes, 0 leaks, 0 unsafe approvals), retrieval recall and abstention, graph against words and embeddings, a free offline mode, saved baselines. The last real run on prompt <code>support-v9</code>: 95 cases, 98.9% pass, 0 harm, 0 leaks</td>
+</tr>
+<tr>
+<td>End to end</td>
+<td>end-to-end scripts</td>
+<td>the whole checkout against running services</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>k6 load script</td>
+<td>search latency</td>
+</tr>
+</tbody>
+</table></div>
+<p>Counted on 2026-12-01 by searching the test sources (<code>@Test</code>, <code>def test_</code>, <code>it(</code>/<code>test(</code>; parameterised cases and skipped tests are not separated, so read these as sizes, not exact figures): about 750 Java test methods (catalog 401, order 136, gateway 68, ledger 60, inventory 44, identity 38), about 1 200 Python tests (support 627, AI worker 409, seed and deployment tooling 180) and about 445 web tests.</p>
+<hr />
+<h2 id="11-risks-and-mitigations">11. Risks and mitigations</h2>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Single node</td>
+<td>Outage if the VPS fails</td>
+<td>Manual backups with off-server copy; manifests recreate everything; accepted for a learning project</td>
+</tr>
+<tr>
+<td>Disk fills (database growth, traces, backups)</td>
+<td>Services stop</td>
+<td>Capped retention; database size dashboard; backups manual; sizes visible in Grafana</td>
+</tr>
+<tr>
+<td>A poison message</td>
+<td>Blocks a queue</td>
+<td>Retries then dead-letter queue; failure counters</td>
+</tr>
+<tr>
+<td>Search engine unavailable</td>
+<td>No facets</td>
+<td>Database fallback, health shown in admin</td>
+</tr>
+<tr>
+<td>Misconfigured network policy</td>
+<td>Part of the shop breaks</td>
+<td>Tests derive every required connection from the manifests; a one-step rollback</td>
+</tr>
+<tr>
+<td>Secret missing at deploy</td>
+<td>Broken release</td>
+<td>Workflow refuses to run without the required secrets</td>
+</tr>
+<tr>
+<td>Memory pressure</td>
+<td>OOM kills</td>
+<td>Per-pod requests/limits; heap caps; monitoring and AI pods can be switched off</td>
+</tr>
+<tr>
+<td>The assistant is talked into something harmful</td>
+<td>Wrong cancellation, payment or refund</td>
+<td>The model has no authority (D19, D20, D25); a person decides refunds after delivery; evaluation gates harm = 0 and leaks = 0; worst-case scripted models run offline before every deploy</td>
+</tr>
+<tr>
+<td>The assistant states something false</td>
+<td>Customer misled</td>
+<td>Citations checked against retrieved text; abstention is a first-class answer; thumbs and admin verdicts feed the golden sets; measured faithfulness 94% (small, same-family judge)</td>
+</tr>
+<tr>
+<td>A hosted model is down, slow, changed or expensive</td>
+<td>Features degrade, spend rises</td>
+<td>Every AI call has a timeout, cool-down and fallback; model names and prices are config; spend limits in code; model availability can change (re-run the trial scripts)</td>
+</tr>
+<tr>
+<td>CPU credits run out during long jobs</td>
+<td>A backfill crawls and times out</td>
+<td>Duty-cycle option, retries with pauses, configurable timeouts; plan for the baseline rate</td>
+</tr>
+<tr>
+<td>Voice feels slow</td>
+<td>Poor demo</td>
+<td>Measured: first audio at 4.2 s against a 2 s target, about 89% of it the agent turn; options are recorded</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="12-roadmap-and-status">12. Roadmap and status</h2>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>What</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0–M5</td>
+<td>Platform, saga, search, fulfilment, security, observability, backups, K3s deploy</td>
+<td>Live</td>
+</tr>
+<tr>
+<td>M6</td>
+<td>AI data pipeline: embeddings, hybrid search, review moderation, AI observability</td>
+<td>Live</td>
+</tr>
+<tr>
+<td>M7</td>
+<td>Support assistant with guardrails and human-in-the-loop refunds</td>
+<td>Live</td>
+</tr>
+<tr>
+<td>M7.5</td>
+<td>RAG track: policy search, optional re-ranking, planner, graph, feedback loop, evaluation</td>
+<td>Built</td>
+</tr>
+<tr>
+<td>M8</td>
+<td>Voice and photo damage check (open target: first audio 4.2 s against 2 s)</td>
+<td>Live</td>
+</tr>
+<tr>
+<td>Shopping in the chat</td>
+<td>Links, cart edits, payment with a confirmation</td>
+<td>Built</td>
+</tr>
+<tr>
+<td>Web</td>
+<td>Role workspaces with sidebar, tabbed admin, redesigned chat</td>
+<td>Live</td>
+</tr>
+<tr>
+<td>Search durability</td>
+<td>Version-guarded and queued index writes, catch-up, reconcile</td>
+<td>Built</td>
+</tr>
+<tr>
+<td>M9</td>
+<td>Polish: documentation, diagrams, decision records, load-test report</td>
+<td>Next</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="13-glossary">13. Glossary</h2>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Saga</strong></td>
+<td>a business process split into local transactions connected by events, each with a compensating action</td>
+</tr>
+<tr>
+<td><strong>Outbox / inbox</strong></td>
+<td>tables that make "change data and announce it" atomic, and "process an event once" safe</td>
+</tr>
+<tr>
+<td><strong>Idempotent</strong></td>
+<td>doing it twice has the same effect as doing it once</td>
+</tr>
+<tr>
+<td><strong>DLQ</strong></td>
+<td>dead-letter queue: where messages that keep failing are parked</td>
+</tr>
+<tr>
+<td><strong>JWKS</strong></td>
+<td>JSON Web Key Set: the public keys other services use to verify tokens</td>
+</tr>
+<tr>
+<td><strong>BFF</strong></td>
+<td>backend-for-frontend: server-side routes of the web app that handle cookies and sign-in</td>
+</tr>
+<tr>
+<td><strong>Escrow</strong></td>
+<td>an account that holds a buyer's payment until the shipment is delivered</td>
+</tr>
+<tr>
+<td><strong>Paise</strong></td>
+<td>1/100 rupee; all money is stored as integer paise</td>
+</tr>
+<tr>
+<td><strong>Trace id</strong></td>
+<td>a 32-character id carried by every request, message and log line of one business operation</td>
+</tr>
+<tr>
+<td><strong>Embedding</strong></td>
+<td>a list of numbers that places a text in "meaning space"; similar texts are close</td>
+</tr>
+<tr>
+<td><strong>Hybrid search</strong></td>
+<td>keyword (BM25) and vector (kNN) scores combined in one request</td>
+</tr>
+<tr>
+<td><strong>RAG</strong></td>
+<td>retrieval-augmented generation: look things up first, answer from what was found</td>
+</tr>
+<tr>
+<td><strong>GraphRAG</strong></td>
+<td>retrieval that follows relationships in a graph (here: Neo4j)</td>
+</tr>
+<tr>
+<td><strong>Abstention</strong></td>
+<td>answering "I could not find that" instead of guessing</td>
+</tr>
+<tr>
+<td><strong>Re-ranking</strong></td>
+<td>a second model re-orders the best candidates; optional here</td>
+</tr>
+<tr>
+<td><strong>Guardrail</strong></td>
+<td>a rule in code that bounds the model (call budgets, confirmation, output checks)</td>
+</tr>
+<tr>
+<td><strong>Human in the loop</strong></td>
+<td>a person decides; the workflow waits (here: refunds after delivery)</td>
+</tr>
+<tr>
+<td><strong>Golden set</strong></td>
+<td>labelled examples used to score the AI and gate releases</td>
+</tr>
+<tr>
+<td><strong>Prompt version</strong></td>
+<td>an id (<code>support-v9</code>) logged with every turn so quality can be compared per version</td>
+</tr>
+</tbody>
+</table></div>
+</article>
+</div>
+</main>
+<footer class="site-footer"><div class="wrap">
+<div><strong>Humanvoice</strong> &middot; Simple, privacy-friendly apps for families, parents, professionals and communities.<br>&copy; 2026 Karuppasamy Pandiyan Marimuthu</div>
+<nav aria-label="Guides and projects"><a href="../guides/">Guides</a><a href="../architecture/">Architecture</a></nav>
+<nav aria-label="Privacy policies"><span>Privacy:</span><a href="../where-is-my-people/privacy.html">Where is my people</a><a href="../safeplay-video-player/privacy.html">SafePlay Video Player</a><a href="../shared-ai-budget-tracker/privacy.html">Shared AI Budget Tracker</a><a href="../one-on-one-tracker/privacy.html">One On One Tracker</a><a href="../smart-gate/privacy.html">ANPR Smart Gate Tracker</a></nav>
+</div></footer>
+<script src="../assets/architecture.js" defer></script>
+</body>
+</html>

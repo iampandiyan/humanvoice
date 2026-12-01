@@ -1,0 +1,1721 @@
+<header class="wrap arch-head"><p class="eyebrow">From Prompt to Production · Part 3 of 3</p><h1>Low-Level Design</h1><p class="lead">How it is built: services, APIs, data, messaging, algorithms, deployment and tests.</p><nav class="arch-parts" aria-label="Architecture parts"><a href="./">Overview</a><a href="high-level-design.html">High-level design</a><a href="diagrams.html">Diagrams</a><a href="low-level-design.html" aria-current="page">Low-level design</a></nav></header>
+<div class="wrap arch-layout">
+<details class="arch-toc"><summary>On this page</summary><ul><li><a href="#roles-behind-this-document">Roles behind this document</a></li><li><a href="#1-conventions">1. Conventions</a></li><li><a href="#2-component-and-dependency-view">2. Component and dependency view</a></li><li><a href="#3-services">3. Services</a></li><li class="sub"><a href="#31-identity-backendidentity">3.1 Identity (backend/identity)</a></li><li class="sub"><a href="#32-catalog-backendcatalog">3.2 Catalog (backend/catalog)</a></li><li class="sub"><a href="#33-order-backendorder">3.3 Order (backend/order)</a></li><li class="sub"><a href="#34-inventory-backendinventory">3.4 Inventory (backend/inventory)</a></li><li class="sub"><a href="#35-ledger-backendledger">3.5 Ledger (backend/ledger)</a></li><li class="sub"><a href="#36-gateway-backendgateway">3.6 Gateway (backend/gateway)</a></li><li class="sub"><a href="#37-support-assistant-aisupport-package-ecom_support">3.7 Support assistant (ai/support, package ecom_support)</a></li><li class="sub"><a href="#38-ai-worker-aiworkers-package-ecom_embed">3.8 AI worker (ai/workers, package ecom_embed)</a></li><li class="sub"><a href="#39-neo4j-deployk8sbaseneo4jyaml">3.9 Neo4j (deploy/k8s/base/neo4j.yaml)</a></li><li><a href="#4-data-design">4. Data design</a></li><li class="sub"><a href="#41-tables-constraints-and-indexes-from-the-flyway-migrations">4.1 Tables, constraints and indexes (from the Flyway migrations)</a></li><li class="sub"><a href="#42-migrations">4.2 Migrations</a></li><li><a href="#5-messaging-design">5. Messaging design</a></li><li class="sub"><a href="#51-topology">5.1 Topology</a></li><li class="sub"><a href="#52-events-json-eventsjava-in-each-service-all-carry-eventid-occurredat">5.2 Events (JSON, Events.java in each service; all carry eventId, occurredAt)</a></li><li class="sub"><a href="#53-outbox-producer-side-messagingoutboxjava-outboxrelayjava">5.3 Outbox (producer side) — messaging/Outbox.java, OutboxRelay.java</a></li><li class="sub"><a href="#54-inbox-and-handlers-consumer-side">5.4 Inbox and handlers (consumer side)</a></li><li class="sub"><a href="#54b-python-consumers-ecom_embedamqppy-ecom_supportamqppy">5.4b Python consumers (ecom_embed/amqp.py, ecom_support/amqp.py)</a></li><li class="sub"><a href="#55-trace-context-across-the-hop">5.5 Trace context across the hop</a></li><li><a href="#6-algorithms-and-rules-in-detail">6. Algorithms and rules in detail</a></li><li class="sub"><a href="#61-checkout-orderservicecheckout">6.1 Checkout (OrderService.checkout)</a></li><li class="sub"><a href="#62-stock-reservation-reservationservicereserve">6.2 Stock reservation (ReservationService.reserve)</a></li><li class="sub"><a href="#63-payment-ledgerservice">6.3 Payment (LedgerService)</a></li><li class="sub"><a href="#64-order-and-shipment-state-machines">6.4 Order and shipment state machines</a></li><li class="sub"><a href="#65-late-payment-after-timeout">6.5 Late payment after timeout</a></li><li class="sub"><a href="#66-timeout-sweep-pendingordersweeper">6.6 Timeout sweep (PendingOrderSweeper)</a></li><li class="sub"><a href="#67-seller-payout-and-review-right">6.7 Seller payout and review right</a></li><li class="sub"><a href="#68-hybrid-product-search-catalog">6.8 Hybrid product search (catalog)</a></li><li class="sub"><a href="#69-embedding-without-waste-ai-worker">6.9 Embedding without waste (AI worker)</a></li><li class="sub"><a href="#610-review-moderation-ecom_embedmoderation">6.10 Review moderation (ecom_embed/moderation)</a></li><li class="sub"><a href="#611-the-confirmation-gate-agentpy-guardrailspy">6.11 The confirmation gate (agent.py, guardrails.py)</a></li><li class="sub"><a href="#612-refund-after-delivery-order-ledger-support">6.12 Refund after delivery (order → ledger → support)</a></li><li class="sub"><a href="#613-elasticsearch-end-to-end-index-load-embed-search">6.13 Elasticsearch end to end (index, load, embed, search)</a></li><li class="sub"><a href="#615-elasticsearch-index-creation-class-by-class">6.15 Elasticsearch index creation, class by class</a></li><li class="sub"><a href="#616-never-lose-an-index-write-guard-durable-path-catch-up-reconcile">6.16 Never lose an index write (guard, durable path, catch-up, reconcile)</a></li><li><a href="#7-security-design">7. Security design</a></li><li><a href="#8-frontend-design-frontend">8. Frontend design (frontend/)</a></li><li><a href="#9-deployment-design">9. Deployment design</a></li><li class="sub"><a href="#91-kubernetes-objects-deployk8sbase-namespace-ecom">9.1 Kubernetes objects (deploy/k8s/base, namespace ecom)</a></li><li class="sub"><a href="#92-probes-and-resources-summary">9.2 Probes and resources (summary)</a></li><li class="sub"><a href="#94-delivery-pipeline-githubworkflowsdeployyml">9.4 Delivery pipeline (.github/workflows/deploy.yml)</a></li><li class="sub"><a href="#95-backups-deployk8sbasebackupsh">9.5 Backups (deploy/k8s/base/backup/*.sh)</a></li><li><a href="#10-observability-design">10. Observability design</a></li><li><a href="#11-test-design">11. Test design</a></li><li><a href="#12-failure-modes-and-behaviour">12. Failure modes and behaviour</a></li><li><a href="#13-extension-points">13. Extension points</a></li></ul></details>
+<article class="arch-doc">
+<p><strong>System:</strong> Agentic E-Commerce · https://ecommerce.humanvoice.in<br />
+<strong>Read first:</strong> <a href="high-level-design.html">High-Level Design</a> · <strong>Pictures:</strong> <a href="diagrams.html">Architecture diagrams</a> (also embedded below)<br />
+<strong>Audience:</strong> a developer who has to change, debug or extend the system.</p>
+<p>Everything here was taken from the code and manifests of the repository, not from memory: file paths are given so each statement can be checked. Last reviewed against the code on 2026-12-01; the AI plane (sections 3.7–3.9, 5.6, 6.8–6.12) was added in that review.</p>
+<h2 id="roles-behind-this-document">Roles behind this document</h2>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Owns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Senior backend engineer</td>
+<td>sections 2–6 (services, APIs, messaging, algorithms)</td>
+</tr>
+<tr>
+<td>AI / ML engineer</td>
+<td>sections 3.7–3.9, 5.6, 6.8–6.12 (assistant, worker, retrieval, evaluation)</td>
+</tr>
+<tr>
+<td>Database engineer</td>
+<td>section 4 (schemas, constraints, indexes, migrations)</td>
+</tr>
+<tr>
+<td>Frontend engineer</td>
+<td>section 8</td>
+</tr>
+<tr>
+<td>DevOps / SRE</td>
+<td>sections 9–10 (Kubernetes objects, pipeline, observability, backups)</td>
+</tr>
+<tr>
+<td>Security engineer</td>
+<td>section 7</td>
+</tr>
+<tr>
+<td>QA / SDET</td>
+<td>section 11</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="1-conventions">1. Conventions</h2>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Language / frameworks</td>
+<td>Java 21 (virtual threads on), Spring Boot 4.1, Spring Cloud Gateway server-webmvc, Jackson 3 (<code>tools.jackson</code>), Flyway, JdbcClient + JPA; Next.js 16 / React 19 / TypeScript; Python 3.11 or newer (<code>ai/support</code> FastAPI + LangGraph, <code>ai/workers</code> queue consumers, <code>ai/seed</code> data and deployment tests)</td>
+</tr>
+<tr>
+<td>Layout</td>
+<td><code>backend/&lt;service&gt;/</code> (own Maven wrapper, Dockerfile), <code>backend/contracts/</code> (event, graph and index samples checked on both sides), <code>frontend/</code>, <code>ai/support/</code>, <code>ai/workers/</code>, <code>ai/seed/</code>, <code>deploy/k8s/base</code>, <code>deploy/compose</code></td>
+</tr>
+<tr>
+<td>Packages</td>
+<td><code>in.humanvoice.ecom.&lt;service&gt;.&lt;area&gt;</code> (e.g. <code>order.orders</code>, <code>catalog.search</code>, <code>ledger.bank</code>); Python <code>ecom_support</code>, <code>ecom_embed</code></td>
+</tr>
+<tr>
+<td>Identifiers</td>
+<td>UUID v4 for every entity; events carry <code>eventId</code> (UUID) and <code>occurredAt</code></td>
+</tr>
+<tr>
+<td>Money</td>
+<td><code>BIGINT</code> paise (<code>*_minor</code> columns); currency fixed to <code>INR</code></td>
+</tr>
+<tr>
+<td>Time</td>
+<td><code>TIMESTAMPTZ</code>, an injected <code>Clock</code> in services so tests control time</td>
+</tr>
+<tr>
+<td>Errors</td>
+<td>RFC-7807-style JSON (<code>status</code>, <code>title</code>, <code>detail</code>) from a <code>GlobalExceptionHandler</code> per service</td>
+</tr>
+<tr>
+<td>Identity propagation</td>
+<td>gateway verifies the JWT, then sends <code>X-User-Id</code> and <code>X-User-Roles</code>; services still validate the JWT themselves</td>
+</tr>
+<tr>
+<td>Config</td>
+<td>everything environment-driven (<code>${ENV:default}</code>), local defaults only in <code>application.properties</code>, real values from Kubernetes Secrets</td>
+</tr>
+<tr>
+<td>Ports</td>
+<td>identity 8081, catalog 8082, inventory 8083, ledger 8084, order 8085, gateway 8080 locally; every Java pod listens on 8080 in the cluster (Service port 80); support 8086; AI worker metrics 9100; Neo4j Bolt 7687; web 3000</td>
+</tr>
+<tr>
+<td>Model-specific values</td>
+<td>model names, dimensions, vector-field names, cut-offs, prompt versions, prices and URLs are settings (configuration maps), never constants; start-up fails loudly on a missing required value</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2-component-and-dependency-view">2. Component and dependency view</h2>
+<figure class="arch-figure"><a href="../assets/architecture/07-who-talks-to-whom.svg" title="Open the diagram full size"><img src="../assets/architecture/07-who-talks-to-whom.svg" width="1800" height="940" alt="Who talks to whom" loading="lazy" decoding="async"></a><figcaption><span>Who talks to whom</span><a href="diagrams.html#d-07-who-talks-to-whom">About this diagram</a></figcaption></figure>
+<p>Synchronous calls (all read-only unless said otherwise): gateway → every service, including the support assistant; the assistant → Order, Catalog and Ledger with the customer's own token (its writes are ordinary Order endpoints: cart, checkout, cancel, refund request); catalog → the embedding API for query vectors; Order → Catalog <code>GET /api/products/batch?ids=</code> (authoritative prices and seller ids at checkout, using a <code>RestClient</code> built with the observation registry so the trace continues); Inventory → Catalog <code>GET /api/products/{id}</code> (who owns a product, for the seller stock endpoint); every resource server → Identity <code>/.well-known/jwks.json</code> (cached by Nimbus).</p>
+<hr />
+<h2 id="3-services">3. Services</h2>
+<h3 id="31-identity-backendidentity">3.1 Identity (<code>backend/identity</code>)</h3>
+<p><strong>Responsibility:</strong> accounts, authentication, token issuing.</p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Method &amp; path</th>
+<th>Auth</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /api/auth/register</code></td>
+<td>public</td>
+<td>create a PURCHASER or SELLER account (LOGISTICS and ADMIN are never self-service → 400); email unique; password ≥ 8 chars with a letter and a digit, ≤ 72 bytes (bcrypt limit)</td>
+</tr>
+<tr>
+<td><code>POST /api/auth/login</code></td>
+<td>public</td>
+<td>verify bcrypt hash; returns access token (15 min) + refresh token (7 days)</td>
+</tr>
+<tr>
+<td><code>POST /api/auth/refresh</code></td>
+<td>public</td>
+<td><strong>rotates</strong> the refresh token: the presented one is revoked, a new pair is issued; reuse of a revoked token fails</td>
+</tr>
+<tr>
+<td><code>POST /api/auth/logout</code></td>
+<td>public</td>
+<td>revokes the presented refresh token</td>
+</tr>
+<tr>
+<td><code>GET /.well-known/jwks.json</code></td>
+<td>public</td>
+<td>RS256 public key(s)</td>
+</tr>
+<tr>
+<td><code>GET /api/users/me</code></td>
+<td>any user</td>
+<td>current profile</td>
+</tr>
+<tr>
+<td><code>GET /api/admin/users</code></td>
+<td>ADMIN</td>
+<td>paged user list</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Tokens:</strong> <code>sub</code> = user id, claims <code>email</code>, <code>name</code> (display name, shown as the reviewer name), <code>roles</code> (<code>["SELLER"]</code>), issuer from config. Signed with an RSA key (<code>JwtKeys</code>); refresh tokens are random, stored only as a SHA-256 hash (<code>refresh_tokens.token_hash</code>).</li>
+<li><strong>Roles:</strong> <code>PURCHASER, SELLER, LOGISTICS, ADMIN</code> (<code>Role</code> enum).</li>
+</ul>
+<h3 id="32-catalog-backendcatalog">3.2 Catalog (<code>backend/catalog</code>)</h3>
+<p><strong>Responsibility:</strong> products, search, reviews.</p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Method &amp; path</th>
+<th>Auth</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/products</code></td>
+<td>public</td>
+<td>search / list: <code>q, category, brand, productType, minPrice, maxPrice, minRating, sort, page, size</code> → items, total, facets</td>
+</tr>
+<tr>
+<td><code>GET /api/products/suggest?q=</code></td>
+<td>public</td>
+<td>search-as-you-type suggestions</td>
+</tr>
+<tr>
+<td><code>GET /api/products/{id}</code></td>
+<td>public</td>
+<td>full details (highlights, specs, images, rating, discount)</td>
+</tr>
+<tr>
+<td><code>GET /api/products/batch?ids=</code></td>
+<td>public (internal use)</td>
+<td>active products by id, for Order</td>
+</tr>
+<tr>
+<td><code>GET /api/categories</code></td>
+<td>public</td>
+<td>category list</td>
+</tr>
+<tr>
+<td><code>GET /api/products/mine</code></td>
+<td>any user</td>
+<td>seller's own products</td>
+</tr>
+<tr>
+<td><code>POST /api/products</code></td>
+<td>SELLER</td>
+<td>create (validated: ≤ 8 highlights, ≤ 30 specs, ≤ 6 images, text lengths, <code>/media/...</code> or http(s) image paths, MRP ≥ price)</td>
+</tr>
+<tr>
+<td><code>PUT·DELETE /api/products/{id}</code></td>
+<td>SELLER (owner) or ADMIN</td>
+<td>update / archive</td>
+</tr>
+<tr>
+<td><code>GET /api/products/{id}/reviews</code></td>
+<td>public</td>
+<td average_ count_ distribution>page of reviews + <code>summary</code></td>
+</tr>
+<tr>
+<td><code>GET /api/products/{id}/review-status</code></td>
+<td>any user</td>
+<td>can this user review it now?</td>
+</tr>
+<tr>
+<td><code>POST /api/products/{id}/reviews</code></td>
+<td>any user with a review right</td>
+<td>rating 1–5, title ≤ 100, body ≤ 2000; reviewer name from the token's <code>name</code> claim, else "Anonymous"; one per user and product</td>
+</tr>
+<tr>
+<td><code>DELETE /api/reviews/{id}</code></td>
+<td>author or ADMIN</td>
+<td>delete</td>
+</tr>
+<tr>
+<td><code>GET /api/admin/search</code> · <code>POST /api/admin/search/reindex</code> · <code>GET /api/admin/search/reindex</code></td>
+<td>ADMIN</td>
+<td>index status, start a rebuild, rebuild progress</td>
+</tr>
+<tr>
+<td><code>POST·GET /api/admin/search/reconcile</code></td>
+<td>ADMIN</td>
+<td>compare the search index with PostgreSQL and repair it; read the report</td>
+</tr>
+<tr>
+<td><code>GET /api/products/{id}/reviews/relevant?q=&amp;limit=</code></td>
+<td>any user</td>
+<td>the best approved reviews of ONE product for a question (TF-IDF in Java, <code>matched</code> flag, rating summary); used by the assistant</td>
+</tr>
+<tr>
+<td><code>GET /api/kb/search</code></td>
+<td>signed-in caller; <strong>no gateway route</strong>, reached only by the assistant inside the cluster with the customer's token</td>
+<td>search policies and FAQs (<code>kb_chunks</code>: BM25 + kNN, audience filter, similarity cut-off, optional re-rank)</td>
+</tr>
+<tr>
+<td><code>GET·PUT·DELETE /api/admin/kb/{slug}</code> · <code>GET /api/admin/kb</code> · <code>POST /api/admin/kb/republish</code></td>
+<td>ADMIN</td>
+<td>manage policy and FAQ documents; republish all (re-chunk after a model or template change)</td>
+</tr>
+<tr>
+<td><code>GET /api/admin/reviews/needs-review</code> · <code>POST …/{id}/approve</code> · <code>POST …/{id}/reject</code> · <code>POST …/moderation/requeue</code></td>
+<td>ADMIN</td>
+<td>the queue of reviews the AI would not settle; settle one; re-send stuck pending reviews</td>
+</tr>
+<tr>
+<td><code>GET /api/admin/moderation/spot-check</code> · <code>POST …/spot-check/{id}</code> · <code>GET …/feedback/summary</code> · <code>GET …/feedback/export</code></td>
+<td>ADMIN</td>
+<td>sample AI decisions, label them, drift per prompt version, export labelled cases for the golden set</td>
+</tr>
+<tr>
+<td><code>GET /api/admin/ai-activity</code> · <code>GET …/summary</code></td>
+<td>ADMIN</td>
+<td>the AI call log (redacted text opt-in, tokens, cost, time, trace id)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Search</strong> (<code>catalog.search</code>): <code>ElasticsearchGateway</code> (thin REST client over <code>RestClient</code>, basic-auth when configured), <code>IndexMapping</code> (strict mapping; <code>name</code> analysed with <code>english</code> plus <code>search_as_you_type</code> and <code>keyword</code> sub-fields; brand/category/productType as text + keyword; prices as <code>long</code>; <code>ratingAvg/Count</code>, <code>discountPercent</code>), <code>SearchQueryBuilder</code> (BM25 <code>multi_match</code> over name, brand, type, highlights, specs; filters; multi-select facets computed so a facet ignores its own filter), <code>SearchRequest</code> (never throws: clamps size ≤ 100, page window ≤ 10 000, ≤ 20 values per filter), <code>ProductIndexer</code> (index on create/update/delete), <code>ReindexService</code> (build a new index → bulk → swap the <code>products</code> <strong>alias</strong> atomically).</li>
+<li><strong>Availability:</strong> <code>ElasticsearchGateway.recordFailure</code> starts a 15-second cool-down after a connection error or a 5xx; during it (and whenever Elasticsearch is unconfigured) <code>ProductSearchService</code> answers from PostgreSQL via <code>ProductSpecs</code> (no facets).</li>
+<li><strong>Ratings:</strong> <code>rating_avg/rating_count</code> are <strong>derived</strong>: <code>ReviewService</code> recomputes them under a row lock on every create/delete; migration <code>V4__ratings_from_reviews.sql</code> recomputed existing rows.</li>
+<li><strong>Review rights:</strong> <code>ReviewEventHandler</code> consumes <code>order.shipment-delivered</code> and inserts <code>review_rights(user, product, order)</code> for each product in the shipment (<code>ON CONFLICT DO NOTHING</code>); <code>POST …/reviews</code> returns 403 without a right, 409 for a second review.</li>
+<li><strong>Review moderation (M6):</strong> a new review is <code>PENDING</code> and not in any rating; <code>ReviewService</code> is the state machine (<code>PENDING → APPROVED | REJECTED | NEEDS_REVIEW</code>, always a conditional <code>UPDATE … WHERE status='PENDING'</code>, so duplicate or late verdicts cannot corrupt a decision). It publishes <code>review.submitted</code>; consumes <code>ai.review-moderated</code>; on approval recomputes the rating and publishes <code>review.approved</code>; deletion or un-approval publishes <code>review.removed</code>. A rejected review may be rewritten (a new row, moderated from scratch).</li>
+<li><strong>Vectors and hybrid search (M6):</strong> <code>ProductOutboxListener</code> publishes <code>product.changed</code> (id, version and only descriptive fields) in the same transaction as the write; <code>ElasticsearchGateway.indexDocument</code> <em>merges</em> so a price edit never erases the vectors the worker wrote; <code>ReindexService</code> copies the active model's vectors (and their hash/version) into the new index before the alias swap. <code>QueryEmbedder</code> embeds the query (timeout, 15 s cool-down, cache) and <code>SearchQueryBuilder.knn</code> adds the kNN clause with the cut-off and boost to the same request; no vector means keywords only. Config: <code>EMBED_*</code> (<code>EMBED_MODEL_KEY</code> + <code>EMBED_DIMS</code> name the field <code>vec_&lt;key&gt;_&lt;dims&gt;</code>).</li>
+<li><strong>Policy search (M7.5):</strong> <code>KbController</code> queries <code>kb_chunks</code> with BM25 + kNN, an <code>audience</code> filter, a similarity cut-off (<code>RAG_MIN_SIMILARITY</code>, chosen with <code>eval-kb --sims</code>), and an optional cross-encoder re-rank of the best <code>RAG_CANDIDATES</code> (<code>RERANK_MODEL</code>, off by default, fails soft).</li>
+<li><strong>AI observability:</strong> <code>AiObservation</code> and <code>AiCallLog</code> write one row per AI call inside a savepoint (never blocks a verdict), after <code>Redactor</code> has removed e-mails and phone numbers (before cutting length), trimmed by <code>AI_LOG_RETENTION_DAYS</code> / <code>AI_LOG_MAX_ROWS</code>.</li>
+</ul>
+<h3 id="33-order-backendorder">3.3 Order (<code>backend/order</code>)</h3>
+<p><strong>Responsibility:</strong> cart, checkout, order and shipment lifecycle, admin oversight.</p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Method &amp; path</th>
+<th>Auth</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/cart</code> · <code>POST /api/cart/items</code> · <code>PUT·DELETE /api/cart/items/{productId}</code> · <code>DELETE /api/cart</code></td>
+<td>any user</td>
+<td>Redis cart (≤ 20 lines, ≤ 10 per line, 30 days)</td>
+</tr>
+<tr>
+<td><code>POST /api/orders</code></td>
+<td>any user</td>
+<td><strong>checkout</strong>; header <code>Idempotency-Key</code> (1–100 chars) required; 201 new / 200 repeat</td>
+</tr>
+<tr>
+<td><code>GET /api/orders</code>, <code>GET /api/orders/{id}</code></td>
+<td>owner</td>
+<td>list (latest first) / detail with items, history, shipments</td>
+</tr>
+<tr>
+<td><code>POST /api/orders/{id}/cancel</code></td>
+<td>owner</td>
+<td>cancel while <code>PENDING_PAYMENT</code>, <code>PAID</code> or <code>PROCESSING</code></td>
+</tr>
+<tr>
+<td><code>GET /api/seller/shipments</code>, <code>POST …/{id}/process</code>, <code>POST …/{id}/ship</code></td>
+<td>SELLER (own)</td>
+<td>work queue and moves</td>
+</tr>
+<tr>
+<td><code>GET /api/logistics/shipments</code>, <code>POST …/{id}/out-for-delivery</code>, <code>POST …/{id}/deliver</code></td>
+<td>LOGISTICS</td>
+<td>queue and moves</td>
+</tr>
+<tr>
+<td><code>GET /api/admin/orders</code>, <code>POST /api/admin/orders/{id}/cancel</code>, <code>GET /api/admin/metrics</code></td>
+<td>ADMIN</td>
+<td>oversight</td>
+</tr>
+<tr>
+<td><code>POST /api/orders/{id}/refund-requests</code> · <code>GET /api/orders/{id}/refund-requests</code></td>
+<td>owner</td>
+<td>request a refund (only DELIVERED orders; header <code>X-Request-Source: agent</code> is a label only) / read its status</td>
+</tr>
+<tr>
+<td><code>GET /api/admin/refunds?status=</code> · <code>POST /api/admin/refunds/{id}/approve</code> · <code>…/reject</code></td>
+<td>ADMIN</td>
+<td>decide refund requests</td>
+</tr>
+</tbody>
+</table></div>
+<p>Refund requests (<code>refund_requests</code>, migration V4; <code>orders.refunded_minor</code>, V5): a partial unique index allows one PENDING or APPROVED request per order; a decision writes <code>order.refund-approved</code> (money; one allocation per shipment) and <code>order.refund-decided</code> (the customer's notification) through the outbox; <code>ledger.refund-completed</code> is consumed (inbox) and sets <code>refunded_minor</code> (never above the order total) with a progress line.</p>
+<p>Key classes (<code>order.orders</code>): <code>OrderService</code> (checkout, saga answers, cancel, timeout sweep), <code>FulfilmentService</code> (shipment moves, locks order <strong>then</strong> its shipments), <code>Shipments</code>, <code>OrderStatus</code>/<code>ShipmentStatus</code> (state machines), <code>OrderEventHandler</code> + <code>OrderEventsListener</code> (inbox + transactional handling), <code>PendingOrderSweeper</code>, <code>AdminOrderService</code>.</p>
+<h3 id="34-inventory-backendinventory">3.4 Inventory (<code>backend/inventory</code>)</h3>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Method &amp; path</th>
+<th>Auth</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/inventory</code>, <code>GET /api/inventory/{productId}</code></td>
+<td>public</td>
+<td>availability (anyone may see "in stock")</td>
+</tr>
+<tr>
+<td><code>PUT /api/inventory/{productId}</code></td>
+<td>SELLER (owner, checked against Catalog) or ADMIN</td>
+<td>set available quantity</td>
+</tr>
+<tr>
+<td><code>GET /api/admin/stock/low</code></td>
+<td>ADMIN</td>
+<td>products below a threshold</td>
+</tr>
+</tbody>
+</table></div>
+<p>Consumes <code>order.created</code> and <code>order.cancelled</code>; publishes <code>inventory.stock-reserved</code> and <code>inventory.reservation-failed</code>.</p>
+<h3 id="35-ledger-backendledger">3.5 Ledger (<code>backend/ledger</code>)</h3>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Method &amp; path</th>
+<th>Auth</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/wallet</code></td>
+<td>any user</td>
+<td>balance (creates the wallet + welcome bonus on first use)</td>
+</tr>
+<tr>
+<td><code>POST /api/wallet/topup</code></td>
+<td>any user</td>
+<td>add money from the bank's FUNDING account (₹100 – ₹50 000 per top-up, wallet cap ₹2 00 000)</td>
+</tr>
+<tr>
+<td><code>GET /api/wallet/transactions</code></td>
+<td>any user</td>
+<td>latest postings</td>
+</tr>
+</tbody>
+</table></div>
+<p>Consumes <code>inventory.stock-reserved</code>, <code>order.cancelled</code>, <code>order.shipment-delivered</code>, <code>order.refund-approved</code>; publishes <code>ledger.payment-completed</code> / <code>ledger.payment-failed</code> / <code>ledger.refund-completed</code>. On <code>order.refund-approved</code> it takes each seller's payout back (<code>REFUND_POST</code> transactions, key <code>refund-post:&lt;refundId&gt;:&lt;shipmentId&gt;</code>, all shipments in one database transaction) and fails loudly instead of overdrawing a seller; the message is dead-lettered and can be replayed (migration V4 added the type). Every refund that moves money announces <code>ledger.refund-completed</code> once.</p>
+<h3 id="36-gateway-backendgateway">3.6 Gateway (<code>backend/gateway</code>)</h3>
+<p>Routes (ten, first match wins; specific admin routes come before the generic identity route): <code>/api/admin/search*</code>, <code>/api/admin/reviews*</code>, <code>/api/admin/ai-activity*</code>, <code>/api/admin/moderation/**</code>, <code>/api/admin/kb*</code>→catalog · <code>/api/admin/orders*</code>, <code>/api/admin/metrics</code>, <code>/api/admin/refunds*</code>→order · <code>/api/admin/stock*</code>→inventory · <code>/api/admin/support*</code>→support · <code>/api/auth/**</code>, <code>/api/users/**</code>, <code>/api/admin/**</code>→identity · <code>/api/products/**</code>, <code>/api/categories</code>, <code>/api/reviews/**</code>→catalog · <code>/api/inventory*</code>→inventory · <code>/api/wallet*</code>→ledger · <code>/api/cart*</code>, <code>/api/orders*</code>, <code>/api/seller/**</code>, <code>/api/logistics/**</code>→order · <code>/api/support/**</code>→support (last). The voice socket <code>/api/support/voice</code> is <strong>not</strong> served here: the gateway library (Spring Cloud Gateway Server WebMVC 5.0.4) cannot proxy a WebSocket, so the Ingress sends that one exact path to the support pod (section 9.1).</p>
+<p>Filters, in order: a rate limit per client (token bucket; <code>429</code> with <code>Retry-After</code>) and a second limit per account once the token is verified → Spring Security (JWT, <code>permitAll</code> lists, <code>hasRole</code> rules for <code>/api/admin/**</code>, <code>/api/seller/**</code>, <code>/api/logistics/**</code>; security headers) → <code>TrustedIdentityHeadersFilter</code> (strips any identity headers sent by the client, then sets them from the verified token) → proxy (trace context forwarded as <code>traceparent</code>).</p>
+<h3 id="37-support-assistant-aisupport-package-ecom_support">3.7 Support assistant (<code>ai/support</code>, package <code>ecom_support</code>)</h3>
+<p><strong>Responsibility:</strong> the customer-facing agent. It owns <code>support_db</code>, calls the order, catalog and ledger services with the customer's own token, a hosted chat model, a speech provider and a vision model, and consumes <code>order.refund-decided</code>. Port 8086; health <code>/health/liveness|readiness</code>, metrics <code>/metrics/</code>.</p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Method &amp; path</th>
+<th>Auth</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /api/support/chat {message, conversationId?}</code></td>
+<td>signed in (gateway headers)</td>
+<td>one turn → <code>{conversationId, reply, outcome, awaitingConfirmation, notifications[], photoForOrder?}</code>; 400 empty or too long, 429 when a usage limit is reached, 503 model unavailable</td>
+</tr>
+<tr>
+<td><code>GET /api/support/conversations</code> · <code>GET …/{id}</code></td>
+<td>owner</td>
+<td>the caller's 30 newest conversations (no user parameter) · one conversation with any waiting yes/no</td>
+</tr>
+<tr>
+<td><code>GET /api/support/me</code> · <code>GET /api/support/capabilities</code> · <code>GET /api/support/notifications</code></td>
+<td>signed in</td>
+<td>who the service thinks the caller is · which features are on (voice, photo) · refund decisions not yet shown</td>
+</tr>
+<tr>
+<td><code>POST /api/support/feedback</code></td>
+<td>signed in</td>
+<td>thumbs on an assistant answer</td>
+</tr>
+<tr>
+<td><code>POST /api/support/voice/ticket</code></td>
+<td>signed in</td>
+<td>mint a one-time ticket for the voice socket</td>
+</tr>
+<tr>
+<td><code>WebSocket /api/support/voice?ticket=</code></td>
+<td>the ticket</td>
+<td>spoken conversation (routed by the Ingress, not the gateway)</td>
+</tr>
+<tr>
+<td><code>GET·POST /api/support/damage-claims</code> · <code>POST …/{id}/send</code></td>
+<td>signed in</td>
+<td>list the caller's reports · check a photo for a delivered order (the body is the photo) · send the report as an ordinary refund request</td>
+</tr>
+<tr>
+<td><code>GET /api/admin/support/rag-quality/{summary,sample,export}</code> · <code>POST …/label/{turnId}</code></td>
+<td>ADMIN</td>
+<td>answer-quality panel: abstentions, empty lookups, thumbs-down; label turns; export cases</td>
+</tr>
+<tr>
+<td><code>GET /api/admin/support/damage-claims?orderId=</code> · <code>GET …/{id}/photo</code></td>
+<td>ADMIN</td>
+<td>the verdict, and the photo (JPEG, <code>no-store</code>, <code>nosniff</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Graph per request</strong> (<code>agent.py</code>, <code>graph.py</code>): <code>intake → (execute_pending | decline_pending | agent ⇄ tools → finalize)</code>. The graph is built per request; the customer's token sits in a closure for that request and never in graph state, config or the checkpoint. The checkpoint thread id is <code>&lt;verified user id&gt;:&lt;conversation id&gt;</code>, so a stranger reusing a conversation id gets an empty one. The refund wait is a second, tiny graph on thread <code>refund:&lt;id&gt;</code> (<code>refunds.py</code>): <code>await_decision (interrupt) → notify</code>, resumed by <code>listener.py</code> with <code>Command(resume=…)</code>.</li>
+<li><strong>Planner</strong> (<code>planner.py</code>): rules decide which sources a question needs (products, reviews, policies, graph, account), passed to the model as a hint; a follow-through metric records whether the plan was followed.</li>
+<li><strong>Tools</strong> (<code>tools.py</code>): read-only <code>search_products</code>, <code>get_product</code>, <code>product_reviews</code>, <code>search_policies</code>, <code>related_products</code>, <code>list_orders</code>, <code>get_order</code>, <code>get_refund_status</code>, <code>get_wallet</code>, <code>view_cart</code>; cart edits <code>add_to_cart</code>, <code>set_cart_quantity</code>, <code>remove_from_cart</code> (immediate, reversible, ≤ 10 per line, the product must have been shown in the conversation); mutating and parked until the customer's yes: <code>cancel_order</code>, <code>request_refund</code>, <code>place_order</code> (no parameters at all). No tool has a user or amount parameter; extra arguments are refused.</li>
+<li><strong>Guardrails</strong> (<code>guardrails.py</code>): a fixed budget of model calls and tool calls per message, an identical tool call is answered from the first, and limits per conversation and per customer. Replies are replaced when they cite a review nobody retrieved, quote an id nobody showed, or contain a token-shaped string; links outside product and order pages are removed.</li>
+<li><strong>Confirmation gate</strong> (section 6.11): the parked action lives in the conversation state; the customer's next message must be a plain yes.</li>
+<li><strong>Voice</strong> (<code>voice/</code>): providers behind two interfaces (<code>SpeechToText</code>, <code>TextToSpeech</code>) chosen by <code>VOICE_STT_PROVIDER</code> / <code>VOICE_TTS_PROVIDER</code> (Sarvam today); <code>tickets.py</code> (one-time, short-lived), <code>limits.py</code> (usage limits per customer), <code>session.py</code> (idle → listening → thinking → speaking, with a length cap), <code>origin.py</code> (foreign <code>Origin</code> refused), <code>chunker.py</code> (reply to sentences). Refused handshakes close 4401 (no or used ticket, voice off) or 4409 (second call). The agent turn is the same <code>answer()</code> as the typed chat, with a spoken-turn note (words for numbers, the spoken language).</li>
+<li><strong>Vision</strong> (<code>vision/</code>): <code>images.py</code> checks and cleans the photo, <code>client.py</code> makes one vision-model call returning a schema-checked verdict, <code>service.py</code> enforces the rules (the customer's own DELIVERED order checked with their token, the same photo cannot be reused, a daily cap, one report per order until sent), <code>store.py</code> keeps the cleaned photo as <code>bytea</code>. <code>prune</code> empties photos older than <code>VISION_KEEP_DAYS</code> (30) or beyond <code>VISION_MAX_CLAIMS</code> (500); verdicts stay.</li>
+<li><strong>Turn log</strong> (<code>turnlog.py</code>): one <code>support_turns</code> row per assistant turn (sources used, retrieval hits, empty lookups, abstained, plan followed, thumbs, prompt version), PII redacted, capped; read by <code>turn-stats</code> and the admin panel.</li>
+<li><strong>Failure behaviour:</strong> model down → 503 "try again" and nothing changes; model key missing → the pod starts switched off (<code>configured: false</code>); order service down → tools answer "unavailable"; ledger cannot reverse → the message is dead-lettered and replayable; support pod down → decisions wait in the durable queue <code>support.events</code>.</li>
+<li><strong>Commands</strong> (<code>python -m ecom_support …</code>): <code>eval-support [--offline] [--repeat n] [--judge-model m] [--save]</code>, <code>eval-retrieval</code>, <code>eval-kb [--sims …]</code>, <code>eval-graph</code>, <code>eval-voice</code>, <code>turn-stats</code>, <code>merge-feedback</code>, <code>prune</code>, <code>replay</code>.</li>
+</ul>
+<h3 id="38-ai-worker-aiworkers-package-ecom_embed">3.8 AI worker (<code>ai/workers</code>, package <code>ecom_embed</code>)</h3>
+<p>One pod consuming three queues (<code>ai.embed</code>, <code>ai.moderation</code>, <code>ai.graph</code>); metrics on 9100. Each queue has delay queues <code>&lt;queue&gt;.retry.0|1|2</code> (10 s, 1 min, 10 min) and a <code>&lt;queue&gt;.dlq</code>; a poison message goes straight to the DLQ and keeps its trace id on retries.</p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Queue</th>
+<th>Routing keys</th>
+<th>Handler</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ai.embed</code></td>
+<td><code>product.changed</code>, <code>review.approved</code>, <code>review.removed</code>, <code>kb.document.changed</code></td>
+<td>compose text (<code>text.py</code>), hash (text + model + dims + prefix + template version), skip when unchanged or older than the stored vector, embed (<code>embedder.py</code>, <code>EMBED_CONCURRENCY</code> batches at once), scripted partial update in Elasticsearch (<code>es.py</code>, version guard, never upserts); reviews go to the <code>reviews</code> index; policy documents are chunked (<code>kb.py</code>) into <code>kb_chunks</code></td>
+</tr>
+<tr>
+<td><code>ai.moderation</code></td>
+<td><code>review.submitted</code></td>
+<td>rules first (<code>moderation/*</code>), then a model with a strict JSON verdict and no tools; anything unparsable becomes <code>ESCALATE</code>; publishes <code>ai.review-moderated</code> carrying the model call and the trace</td>
+</tr>
+<tr>
+<td><code>ai.graph</code></td>
+<td><code>product.changed</code>, <code>order.created</code>, <code>kb.document.changed</code></td>
+<td>idempotent Neo4j upserts (<code>graph.py</code>); orders are counted once (a <code>ProcessedOrder</code> node)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Commands: <code>check [--next]</code>, <code>backfill [--next] [--duty 0.5]</code>, <code>eval [--next] [--sims …] [--boosts …]</code>, <code>eval-moderation</code>, <code>merge-feedback</code>, <code>graph-rebuild</code>, <code>graph-stats</code>, <code>reviews-backfill [--dry-run]</code>, <code>worker</code>, <code>depths</code>, <code>replay -Queue …</code>. Changing the embedding model: stage it as <code>NEXT_EMBED_*</code> (its own vector field), <code>backfill --next</code>, <code>eval --next</code>, switch by copying the values over <code>EMBED_*</code>, then <code>backfill</code> once; a catalog reindex carries only the active model's vectors, so do not reindex while a model is staged.</p>
+<h3 id="39-neo4j-deployk8sbaseneo4jyaml">3.9 Neo4j (<code>deploy/k8s/base/neo4j.yaml</code>)</h3>
+<p>Schema is a contract (<code>backend/contracts/graph/schema.json</code>) checked by both the worker's and the assistant's tests: nodes <code>Product</code>, <code>Brand</code>, <code>Category</code>, <code>ProductType</code>, <code>Attribute</code>, <code>Policy</code>, <code>Topic</code>, <code>ProcessedOrder</code>; relationships <code>BRANDED_BY</code>, <code>IN_CATEGORY</code>, <code>OF_TYPE</code>, <code>HAS_ATTR</code>, <code>BOUGHT_WITH {count}</code> (stored once per pair, smaller id first, read both ways), <code>ABOUT</code>. The assistant has read-only use of the product labels. Bolt only (HTTP off); heap 512 MB, page cache 256 MB, request 1 Gi, limit 1536 Mi; login variables must not start with <code>NEO4J_</code>.</p>
+<hr />
+<h2 id="4-data-design">4. Data design</h2>
+<figure class="arch-figure"><a href="../assets/architecture/06-data-model.svg" title="Open the diagram full size"><img src="../assets/architecture/06-data-model.svg" width="1500" height="1250" alt="Data model" loading="lazy" decoding="async"></a><figcaption><span>Data model</span><a href="diagrams.html#d-06-data-model">About this diagram</a></figcaption></figure>
+<h3 id="41-tables-constraints-and-indexes-from-the-flyway-migrations">4.1 Tables, constraints and indexes (from the Flyway migrations)</h3>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Database</th>
+<th>Table</th>
+<th>Notable constraints / indexes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>identity_db</td>
+<td><code>users</code></td>
+<td><code>UNIQUE(email)</code>; role, enabled</td>
+</tr>
+<tr>
+<td></td>
+<td><code>refresh_tokens</code></td>
+<td><code>UNIQUE(token_hash)</code>, index on user, <code>revoked_at</code></td>
+</tr>
+<tr>
+<td>catalog_db</td>
+<td><code>products</code></td>
+<td><code>CHECK price_minor &gt; 0</code>, <code>CHECK mrp_minor ≥ price_minor</code>, rating range checks; indexes <code>(status, category)</code>, <code>(seller_id)</code>, <code>(created_at DESC)</code>, <code>(brand)</code>; highlights/specs/images stored as JSON text</td>
+</tr>
+<tr>
+<td></td>
+<td><code>reviews</code></td>
+<td><code>UNIQUE(product_id, user_id)</code>, <code>CHECK rating 1–5</code>, index <code>(product_id, created_at DESC)</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>review_rights</code></td>
+<td>PK <code>(user_id, product_id)</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>reviews</code> (additions V6–V7, V9)</td>
+<td><code>status</code> PENDING / APPROVED / REJECTED / NEEDS_REVIEW, AI verdict, source, prompt version, model</td>
+</tr>
+<tr>
+<td></td>
+<td><code>kb_documents</code></td>
+<td><code>UNIQUE(slug)</code>, <code>CHECK status IN (ACTIVE, ARCHIVED)</code>, <code>CHECK audience = 'public'</code>, version</td>
+</tr>
+<tr>
+<td></td>
+<td><code>ai_call_log</code></td>
+<td>one row per AI call; trimmed by age and row cap</td>
+</tr>
+<tr>
+<td></td>
+<td><code>moderation_feedback</code></td>
+<td>AI verdict against the admin's label, per prompt version</td>
+</tr>
+<tr>
+<td></td>
+<td><code>outbox</code>, <code>inbox</code></td>
+<td>V5 added the outbox; <code>inbox</code> PK <code>message_id</code></td>
+</tr>
+<tr>
+<td>orders_db</td>
+<td><code>orders</code></td>
+<td><code>UNIQUE(user_id, idempotency_key)</code>, status <code>CHECK</code>, partial index on <code>PENDING_PAYMENT</code> by <code>created_at</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>order_items</code></td>
+<td>PK <code>(order_id, product_id)</code>; <code>seller_id</code>, <code>shipment_id</code> added by V2</td>
+</tr>
+<tr>
+<td></td>
+<td><code>shipments</code></td>
+<td>status <code>CHECK</code>; indexes <code>(order_id)</code>, <code>(seller_id, status)</code>, <code>(status)</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>order_history</code>, <code>shipment_history</code></td>
+<td>append-only logs</td>
+</tr>
+<tr>
+<td></td>
+<td><code>refund_requests</code> (V4)</td>
+<td>partial unique index: one PENDING or APPROVED request per order; <code>source</code> WEB or AGENT; <code>orders.refunded_minor</code> added by V5</td>
+</tr>
+<tr>
+<td></td>
+<td><code>outbox</code></td>
+<td><code>published_at</code> NULL = waiting; <strong>partial index</strong> <code>(created_at, id) WHERE published_at IS NULL</code>; <code>traceparent</code> (V3)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>inbox</code></td>
+<td>PK <code>message_id</code></td>
+</tr>
+<tr>
+<td>inventory_db</td>
+<td><code>stock</code></td>
+<td><code>CHECK available ≥ 0 AND reserved ≥ 0</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>reservations</code></td>
+<td>PK <code>order_id</code>; status <code>PENDING|RESERVED|FAILED|RELEASED</code>; <code>failed_product_id</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>reservation_items</code></td>
+<td>PK <code>(order_id, product_id)</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>outbox</code>, <code>inbox</code></td>
+<td>as above</td>
+</tr>
+<tr>
+<td>bank_db</td>
+<td><code>accounts</code></td>
+<td><code>kind</code> <code>WALLET|ESCROW|FUNDING</code>; <code>CHECK balance ≥ 0 unless FUNDING</code>; wallet needs an owner; partial unique index one wallet per owner; two seeded system accounts</td>
+</tr>
+<tr>
+<td></td>
+<td><code>transactions</code></td>
+<td><code>UNIQUE(idempotency_key)</code>; type <code>WELCOME|TOPUP|PAYMENT|REFUND|PAYOUT|REFUND_POST</code> (V4)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>postings</code></td>
+<td>FK to transaction and account; <code>CHECK amount ≠ 0</code>; indexes by account and transaction</td>
+</tr>
+<tr>
+<td></td>
+<td><code>outbox</code>, <code>inbox</code></td>
+<td>as above</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42-migrations">4.2 Migrations</h3>
+<p>Flyway runs at start-up in every Java service (<code>spring.flyway.enabled=true</code>, JPA <code>ddl-auto=validate</code>). History: identity V1; catalog V1–V11 (details, reviews, ratings, outbox, moderation, moderation flags, AI call log, moderation feedback, KB documents, product change-time index); order V1–V5 (… refund requests, refunded amount); inventory V1–V2; ledger V1–V4 (… clawback). A migration is only ever added, never edited. The support service has no Flyway: it creates its own database and tables on first start with <code>CREATE TABLE IF NOT EXISTS</code> (<code>ecom_support/db.py</code>) and LangGraph creates its checkpoint tables.</p>
+<p><strong><code>support_db</code></strong> (owner: the support service): <code>checkpoints*</code> (LangGraph state per thread), <code>support_conversations</code> (customer, conversation id, title from the first message, newest 50 per customer), <code>support_turns</code> (the turn log), <code>support_notifications</code> (<code>refund_id</code> PK, user, order, decision, text, delivered_at), <code>support_usage</code> (day + user → messages), <code>support_damage_claims</code> (order, verdict, cleaned photo <code>bytea</code>, sent state).</p>
+<p><strong>Derived stores</strong> (rebuildable from events and backfills, not systems of record): Elasticsearch <code>products</code> alias (document + <code>vec_&lt;key&gt;_&lt;dims&gt;</code>, with the version and hash of the text each vector was made from), <code>kb_chunks</code> (contract: <code>backend/contracts/kb-index</code>), <code>reviews</code> (a capped sample plus every newly approved review); Neo4j (section 3.9).</p>
+<hr />
+<h2 id="5-messaging-design">5. Messaging design</h2>
+<h3 id="51-topology">5.1 Topology</h3>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Name</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exchange</td>
+<td><code>ecom.events</code></td>
+<td>durable <strong>topic</strong> exchange</td>
+</tr>
+<tr>
+<td>Dead-letter exchange</td>
+<td><code>ecom.dlx</code></td>
+<td>durable direct exchange</td>
+</tr>
+<tr>
+<td>Queues (durable, each with <code>x-dead-letter-exchange=ecom.dlx</code>)</td>
+<td><code>order.events</code>, <code>inventory.order-events</code>, <code>ledger.events</code>, <code>catalog.events</code></td>
+<td>one per consuming Java service; each has a <code>&lt;name&gt;.dlq</code> twin</td>
+</tr>
+<tr>
+<td>Python queues (declared by the consumers themselves)</td>
+<td><code>ai.embed</code>, <code>ai.moderation</code>, <code>ai.graph</code> (AI worker) and <code>support.events</code> (support)</td>
+<td>each has delay queues <code>&lt;name&gt;.retry.0|1|2</code> (10 s, 1 min, 10 min, message TTL then dead-letter back to the queue) and a <code>&lt;name&gt;.dlq</code>; they dead-letter through the default exchange, not <code>ecom.dlx</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Queue</th>
+<th>Bound routing keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>order.events</code></td>
+<td><code>inventory.reservation-failed</code>, <code>ledger.payment-completed</code>, <code>ledger.payment-failed</code>, <code>ledger.refund-completed</code></td>
+</tr>
+<tr>
+<td><code>inventory.order-events</code></td>
+<td><code>order.created</code>, <code>order.cancelled</code></td>
+</tr>
+<tr>
+<td><code>ledger.events</code></td>
+<td><code>inventory.stock-reserved</code>, <code>order.cancelled</code>, <code>order.shipment-delivered</code>, <code>order.refund-approved</code></td>
+</tr>
+<tr>
+<td><code>catalog.events</code></td>
+<td><code>order.shipment-delivered</code>, <code>ai.review-moderated</code>, <code>catalog.product-search-changed</code> (the catalog's own message, section 6.16)</td>
+</tr>
+<tr>
+<td><code>ai.embed</code></td>
+<td><code>product.changed</code>, <code>review.approved</code>, <code>review.removed</code>, <code>kb.document.changed</code></td>
+</tr>
+<tr>
+<td><code>ai.moderation</code></td>
+<td><code>review.submitted</code></td>
+</tr>
+<tr>
+<td><code>ai.graph</code></td>
+<td><code>product.changed</code>, <code>order.created</code>, <code>kb.document.changed</code></td>
+</tr>
+<tr>
+<td><code>support.events</code></td>
+<td><code>order.refund-decided</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The same <code>Topology</code> class is used by every service; queue name and bindings come from <code>app.messaging.queue</code> / <code>app.messaging.bindings</code>.</p>
+<h3 id="52-events-json-eventsjava-in-each-service-all-carry-eventid-occurredat">5.2 Events (JSON, <code>Events.java</code> in each service; all carry <code>eventId</code>, <code>occurredAt</code>)</h3>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Routing key</th>
+<th>Producer</th>
+<th>Payload (besides ids/time)</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>order.created</code></td>
+<td>Order</td>
+<td><code>orderId, userId, totalMinor, items[{productId, quantity, unitPriceMinor}]</code></td>
+<td>Inventory reserves</td>
+</tr>
+<tr>
+<td><code>inventory.stock-reserved</code></td>
+<td>Inventory</td>
+<td><code>orderId, userId, totalMinor</code></td>
+<td>Ledger charges</td>
+</tr>
+<tr>
+<td><code>inventory.reservation-failed</code></td>
+<td>Inventory</td>
+<td><code>orderId, productId, reason</code></td>
+<td>Order cancels (OUT_OF_STOCK)</td>
+</tr>
+<tr>
+<td><code>ledger.payment-completed</code></td>
+<td>Ledger</td>
+<td><code>orderId, amountMinor, transactionId</code></td>
+<td>Order → PAID</td>
+</tr>
+<tr>
+<td><code>ledger.payment-failed</code></td>
+<td>Ledger</td>
+<td><code>orderId, reason</code></td>
+<td>Order cancels (INSUFFICIENT_FUNDS)</td>
+</tr>
+<tr>
+<td><code>order.cancelled</code></td>
+<td>Order</td>
+<td><code>orderId, userId, reason, refundRequired, amountMinor</code></td>
+<td>Inventory releases; Ledger refunds if required</td>
+</tr>
+<tr>
+<td><code>order.shipment-delivered</code></td>
+<td>Order</td>
+<td><code>orderId, userId, shipmentId, sellerId, amountMinor, productIds</code></td>
+<td>Catalog grants review rights; Ledger pays the seller</td>
+</tr>
+<tr>
+<td><code>product.changed</code></td>
+<td>Catalog</td>
+<td><code>productId, version, type UPSERT|DELETE, name, brand, productType, category, highlights, description, specs</code> (descriptive fields only)</td>
+<td>AI worker embeds (and updates the graph)</td>
+</tr>
+<tr>
+<td><code>review.submitted</code></td>
+<td>Catalog</td>
+<td><code>reviewId, productId, rating, title, body, productName, category</code></td>
+<td>AI worker moderates</td>
+</tr>
+<tr>
+<td><code>ai.review-moderated</code></td>
+<td>AI worker</td>
+<td><code>reviewId, verdict APPROVE|REJECT|ESCALATE, reasons[], flags[{text, category}], source rules|model, promptVersion, call{model, durationMs, tokens, costUsd, costSource, attempts}</code></td>
+<td>Catalog applies it with a conditional update</td>
+</tr>
+<tr>
+<td><code>review.approved</code> · <code>review.removed</code></td>
+<td>Catalog</td>
+<td><code>reviewId, productId, …</code></td>
+<td>AI worker adds to / deletes from the <code>reviews</code> index</td>
+</tr>
+<tr>
+<td><code>kb.document.changed</code></td>
+<td>Catalog</td>
+<td><code>documentId, slug, version, type, title, category, audience, effectiveFrom, body</code></td>
+<td>AI worker chunks and embeds; graph topics</td>
+</tr>
+<tr>
+<td><code>order.refund-approved</code></td>
+<td>Order</td>
+<td><code>refundId, orderId, userId, amountMinor, allocations[{shipmentId, sellerId, amountMinor}]</code></td>
+<td>Ledger reverses each payout</td>
+</tr>
+<tr>
+<td><code>order.refund-decided</code></td>
+<td>Order</td>
+<td><code>refundId, orderId, userId, decision APPROVED|REJECTED, amountMinor, note</code></td>
+<td>Support resumes the paused workflow and notifies</td>
+</tr>
+<tr>
+<td><code>ledger.refund-completed</code></td>
+<td>Ledger</td>
+<td><code>orderId, userId, kind CANCELLATION|POST_DELIVERY, amountMinor, refundId?</code></td>
+<td>Order records <code>refunded_minor</code></td>
+</tr>
+<tr>
+<td><code>catalog.product-search-changed</code></td>
+<td>Catalog</td>
+<td><code>productId, version</code></td>
+<td>the catalog re-reads the product and writes the search document with a version guard</td>
+</tr>
+</tbody>
+</table></div>
+<p>Samples of every contract live in <code>backend/contracts/</code> and are checked by the producer's and the consumer's tests (Java and Python), so a renamed field fails a build.</p>
+<h3 id="53-outbox-producer-side-messagingoutboxjava-outboxrelayjava">5.3 Outbox (producer side) — <code>messaging/Outbox.java</code>, <code>OutboxRelay.java</code></h3>
+<div class="highlight"><pre tabindex="0"><span></span><code>@Transactional(MANDATORY)               // refuses to run outside a transaction
+Outbox.add(event):
+    INSERT outbox(id=eventId, routing_key, aggregate_id, payload(JSON), created_at, traceparent=current trace)
+    publish ApplicationEvent OutboxWritten            // delivered only AFTER COMMIT
+
+OutboxRelay.onOutboxWritten  (@TransactionalEventListener AFTER_COMMIT)  -&gt; wake()
+OutboxRelay.safetyNet        (@Scheduled every 10 min, first run 10 s after start) -&gt; wake()
+
+wake():  again = true; if no drain is running, start one virtual thread -&gt; drain()
+
+drain():
+    backoff = 1 s
+    loop:
+        again = false
+        ok = relay()
+        if ok:  backoff = 1 s  else:  sleep(backoff); backoff = min(2*backoff, 60 s); again = true
+        if not again: mark idle; (re-check once to avoid a lost wake-up); return
+
+relay():  in a transaction, repeat publishBatch() while a full batch (100) was found; false if any row stayed undelivered
+
+publishBatch():
+    rows = SELECT … FROM outbox WHERE published_at IS NULL ORDER BY created_at,id LIMIT 100 FOR UPDATE SKIP LOCKED
+    for each row: child span "outbox publish &lt;key&gt;" from the stored traceparent;
+                  message = persistent, JSON, messageId=row id, type=key, header traceparent;
+                  send to ecom.events with CorrelationData
+    wait for broker confirms (10 s); a confirm that was nacked =&gt; exception (rows stay)
+    rows whose CorrelationData has a RETURNED message (mandatory=true, nobody bound) stay unpublished and are counted as unroutable
+    UPDATE outbox SET published_at = now() for the delivered rows
+</code></pre></div>
+
+<p>Properties: <code>app.messaging.publish-on-commit=true</code>, <code>relay-interval=10m</code>, <code>startup-drain-delay=10s</code>; RabbitTemplate <code>publisher-confirm-type=correlated</code>, <code>publisher-returns=true</code>, <code>mandatory=true</code>. A crash after COMMIT leaves the row → the next wake-up, retry or safety net sends it. A crash after sending but before <code>published_at</code> sends it twice → consumers dedupe.</p>
+<h3 id="54-inbox-and-handlers-consumer-side">5.4 Inbox and handlers (consumer side)</h3>
+<div class="highlight"><pre tabindex="0"><span></span><code>@RabbitListener(queue)                       // listener observation continues the incoming traceparent
+  -&gt; metrics.consumed/failed(routingKey)
+  -&gt; Handler.handle(routingKey, body)        // ONE @Transactional method
+        if inbox.firstTime(eventId, handlerName):      // INSERT … ON CONFLICT DO NOTHING; true only the first time
+             business change + outbox.add(next event)
+        // else: duplicate → nothing
+</code></pre></div>
+
+<p>Listener settings: concurrency 1 (keeps events of one queue in order, so a cancel cannot overtake its create), prefetch 20, retry 5 attempts with 0.5 s doubling to 10 s, <code>default-requeue-rejected=false</code> → after the last attempt the message is rejected and dead-lettered to <code>&lt;queue&gt;.dlq</code>. Unknown routing keys and unparsable JSON throw <code>AmqpRejectAndDontRequeueException</code> (straight to the DLQ).</p>
+<h3 id="54b-python-consumers-ecom_embedamqppy-ecom_supportamqppy">5.4b Python consumers (<code>ecom_embed/amqp.py</code>, <code>ecom_support/amqp.py</code>)</h3>
+<p>Same guarantees, different mechanics: the handler returns a result (done, retry, or poison); transient failures are sent to the next delay queue with the attempt count and the original <code>traceparent</code>, then to the DLQ after the last delay; a poison message goes straight to the DLQ. Idempotency comes from the handlers (hash-skip and version guard in the worker; resume-only-if-still-waiting and a notification keyed by refund id in the support service), not from an inbox table. <code>replay</code> moves dead-lettered messages back to the work queue and is safe to repeat.</p>
+<h3 id="55-trace-context-across-the-hop">5.5 Trace context across the hop</h3>
+<p><code>TraceContext.current()</code> serialises the active span as a W3C <code>traceparent</code>; <code>startPublish()</code> extracts it into a PRODUCER child span; <code>inject()</code> writes the child's <code>traceparent</code> into the AMQP headers; Spring's listener observation (<code>spring.rabbitmq.listener.simple.observation-enabled=true</code>) extracts it again on the consumer. Result: one trace id from the browser request through every saga step (see diagram 10). The AI worker continues the catalog's trace for a review (<code>ai.moderation process</code> span, then a chat span with tokens, time and estimated cost) and carries it on its verdict event; spans never contain the customer's text.</p>
+<figure class="arch-figure"><a href="../assets/architecture/03-outbox-and-trace.svg" title="Open the diagram full size"><img src="../assets/architecture/03-outbox-and-trace.svg" width="1500" height="900" alt="Outbox and trace" loading="lazy" decoding="async"></a><figcaption><span>Outbox and trace</span><a href="diagrams.html#d-03-outbox-and-trace">About this diagram</a></figcaption></figure>
+<hr />
+<h2 id="6-algorithms-and-rules-in-detail">6. Algorithms and rules in detail</h2>
+<h3 id="61-checkout-orderservicecheckout">6.1 Checkout (<code>OrderService.checkout</code>)</h3>
+<div class="highlight"><pre tabindex="0"><span></span><code>checkout(user, key):
+    if an order exists for (user, key): return it (200)                 // idempotent replay
+    contents = cart(user); if empty -&gt; 422
+    products = Catalog.batch(contents.keys)                             // authoritative price, seller, name, image
+    if any product missing -&gt; 422
+    order = tx { INSERT orders(PENDING_PAYMENT, total = Σ price×qty) ON CONFLICT (user,key) DO NOTHING
+                 (if another request won the race, return its order)
+                 INSERT order_items (with seller_id) ; history "Order placed"
+                 outbox.add(OrderCreated) }
+    clear cart (failure here is harmless: a retry returns the same order)
+    return order (201)
+</code></pre></div>
+
+<p>The controller first calls <code>PendingOrderSweeper.sweepIfDue()</code> so stock held by abandoned orders is released before new stock is taken (at most once per <code>app.orders.sweep-min-gap</code>, default 60 s).</p>
+<h3 id="62-stock-reservation-reservationservicereserve">6.2 Stock reservation (<code>ReservationService.reserve</code>)</h3>
+<ol>
+<li><code>INSERT reservations(order_id, PENDING) ON CONFLICT DO NOTHING</code> — if nothing inserted, the event was already handled <strong>or the order was cancelled first</strong> (a <code>RELEASED</code> tombstone) → ignore.</li>
+<li>Merge duplicate product lines; <code>SELECT … FROM stock WHERE product_id IN (…) ORDER BY product_id FOR UPDATE</code> (fixed lock order, no deadlocks).</li>
+<li>If any product has <code>available &lt; needed</code> → reservation <code>FAILED</code>, outbox <code>inventory.reservation-failed</code>.</li>
+<li>Else <code>available -= q, reserved += q</code> per line, insert <code>reservation_items</code>, status <code>RESERVED</code>, outbox <code>inventory.stock-reserved</code>.<br />
+<code>release(orderId)</code> inserts a <code>RELEASED</code> tombstone if none exists, and otherwise returns reserved units; calling it twice is safe.</li>
+</ol>
+<h3 id="63-payment-ledgerservice">6.3 Payment (<code>LedgerService</code>)</h3>
+<ul>
+<li><code>transfer(type, idempotencyKey, orderId, from, to, amount)</code>: insert the transaction with its <strong>unique key</strong> (conflict → already done), lock both accounts <code>FOR UPDATE</code> in primary-key order, check the source has enough (except FUNDING), insert two postings (−amount, +amount), update both balances — all in the caller's transaction.</li>
+<li><code>pay(order, user, total)</code> uses key <code>pay:&lt;orderId&gt;</code>: wallet → ESCROW; <code>INSUFFICIENT_FUNDS</code> → outbox <code>ledger.payment-failed</code>, otherwise <code>ledger.payment-completed</code>.</li>
+<li><code>refund(order)</code>: ESCROW → wallet (key <code>refund:&lt;orderId&gt;</code>), only if a payment exists. <code>payoutSeller(shipment, order, seller, amount)</code>: ESCROW → seller wallet (key <code>payout:&lt;shipmentId&gt;</code>).</li>
+<li>Wallet creation grants a one-time WELCOME bonus (₹10 000, key <code>welcome:&lt;user&gt;</code>); top-ups use <code>topup:&lt;user&gt;:&lt;client key&gt;</code>.</li>
+</ul>
+<figure class="arch-figure"><a href="../assets/architecture/08-ledger-money-flows.svg" title="Open the diagram full size"><img src="../assets/architecture/08-ledger-money-flows.svg" width="1500" height="860" alt="Ledger" loading="lazy" decoding="async"></a><figcaption><span>Ledger</span><a href="diagrams.html#d-08-ledger-money-flows">About this diagram</a></figcaption></figure>
+<h3 id="64-order-and-shipment-state-machines">6.4 Order and shipment state machines</h3>
+<figure class="arch-figure"><a href="../assets/architecture/04-order-and-shipment-states.svg" title="Open the diagram full size"><img src="../assets/architecture/04-order-and-shipment-states.svg" width="1500" height="900" alt="States" loading="lazy" decoding="async"></a><figcaption><span>States</span><a href="diagrams.html#d-04-order-and-shipment-states">About this diagram</a></figcaption></figure>
+<p><code>OrderStatus.canMoveTo</code> and <code>ShipmentStatus.canMoveTo</code> are the <strong>only</strong> place where transitions are decided. After a shipment moves, <code>Shipments</code> recomputes the order status from all its shipments (PROCESSING if any packing, SHIPPED if any part left a seller, DELIVERED if all delivered); forward jumps are allowed. Cancelling (buyer, admin, payment failure, timeout) is possible only before anything shipped; unshipped shipments become CANCELLED and <code>order.cancelled</code> is published with <code>refundRequired</code> when money is held. Locks are always taken <strong>order first, then its shipments</strong>.</p>
+<h3 id="65-late-payment-after-timeout">6.5 Late payment after timeout</h3>
+<p><code>onPaymentCompleted</code> on an already <code>CANCELLED</code> order publishes <code>order.cancelled</code> again with reason <code>LATE_PAYMENT</code> and <code>refundRequired=true</code>, so the ledger refunds the money.</p>
+<h3 id="66-timeout-sweep-pendingordersweeper">6.6 Timeout sweep (<code>PendingOrderSweeper</code>)</h3>
+<p>Cancels <code>PENDING_PAYMENT</code> orders older than <code>app.orders.pending-timeout</code> (2 minutes) with reason <code>TIMEOUT</code>. Runs when a checkout starts (throttled) and every 10 minutes as a safety net; never polls.</p>
+<h3 id="67-seller-payout-and-review-right">6.7 Seller payout and review right</h3>
+<p><code>FulfilmentService.deliver</code> publishes one <code>order.shipment-delivered</code> per shipment, whose <code>amountMinor</code> is the sum of that seller's items. Catalog grants rights; Ledger pays the seller.</p>
+<h3 id="68-hybrid-product-search-catalog">6.8 Hybrid product search (catalog)</h3>
+<div class="highlight"><pre tabindex="0"><span></span><code>search(q, filters, page):
+    vector = QueryEmbedder.embed(q)          // timeout EMBED_TIMEOUT, 15 s cool-down after a failure, cache of repeated queries
+    body   = BM25 multi_match(name, brand, type, highlights, specs) + filters + facets (a facet ignores its own filter)
+    if vector present:  body += knn(field = vec_&lt;key&gt;_&lt;dims&gt;, query_vector, filter = active products, similarity &gt;= EMBED_MIN_SIMILARITY, boost = EMBED_VECTOR_BOOST)
+    one Elasticsearch request; scores of both parts add up      // no RRF: it needs a paid licence tier
+    Elasticsearch unreachable -&gt; PostgreSQL (no facets), 15 s cool-down
+</code></pre></div>
+
+<p>The cut-off and boost belong to a model: find them with <code>eval --sims … --boosts …</code>, never copy them from another model. Known limit: a small or generic model scores everything high, so a nonsense query can still return loosely related products.</p>
+<h3 id="69-embedding-without-waste-ai-worker">6.9 Embedding without waste (AI worker)</h3>
+<div class="highlight"><pre tabindex="0"><span></span><code>on product.changed(id, version, fields):
+    text = compose(fields); h = sha256(text + model + dims + prefix + template_version)
+    stored = ES vector hash/version for id
+    if stored.hash == h or event.version &lt; stored.version: ack, nothing to do      // repeats cost nothing; reordered messages cannot overwrite newer vectors
+    vector = embed(text)                                                           // retries with pauses; EMBED_REQUEST_TIMEOUT_SECONDS
+    ES scripted update: set vec_&lt;key&gt;_&lt;dims&gt;, hash, version only if the document exists and version &gt;= stored   // never creates a half document
+</code></pre></div>
+
+<p><code>backfill</code> does the same for seeded products (it pages by primary key, 4 batches at once, <code>--duty</code> limits CPU use). The catalog's full reindex copies the active model's vectors and hashes into the new index before the alias swap.</p>
+<h3 id="610-review-moderation-ecom_embedmoderation">6.10 Review moderation (<code>ecom_embed/moderation</code>)</h3>
+<div class="highlight"><pre tabindex="0"><span></span><code>verdict(review):
+    rules (free, deterministic): no words -&gt; APPROVE; phone number, e-mail, link, promotion -&gt; REJECT
+    else model call (JSON only, no tools, 100-token cap): strict parse of {verdict, reasons, flags}
+    anything unparsable, refused or off-schema -&gt; ESCALATE (human queue)            // fail closed
+publish ai.review-moderated(verdict, reasons, flags, source, promptVersion, call)
+catalog: UPDATE reviews SET status = ... WHERE id = ? AND status = 'PENDING'      // duplicates and late verdicts change nothing
+</code></pre></div>
+
+<p>Policy: auto-reject toxic, personal data, promotion and links, off-topic; everything doubtful (including delivery-only comments) goes to a person. Measured on 81 labelled reviews: every gated case correct, 0 unsafe approvals, 0 false rejects of 24 honest reviews.</p>
+<h3 id="611-the-confirmation-gate-agentpy-guardrailspy">6.11 The confirmation gate (<code>agent.py</code>, <code>guardrails.py</code>)</h3>
+<div class="highlight"><pre tabindex="0"><span></span><code>turn(message, state):
+    if state.pending exists:
+        if is_plain_yes(message):            // "yes", "ok", "haan" ...; "yes, and also ..." is NOT a yes
+            re-read the real state (order status, or the cart)   // shipped in the meantime? cart changed? -&gt; tell the customer, do nothing
+            run exactly the parked action with the customer's token and the idempotency key made when the customer was asked
+        else:                                 // a "no", "cancel" (while a payment waits), a new question, "maybe"
+            drop pending; answer the message normally
+    else run the agent loop (&lt;= 6 model calls, &lt;= 8 tool calls)
+        mutating tool -&gt; validate against the real order/cart, PARK it, return a question written by CODE
+        place_order  -&gt; fingerprint = hash(products, quantities, unit prices, total); wallet checked BEFORE asking; confirmation lists items, total, wallet before and after
+</code></pre></div>
+
+<p>The word "cancel" means <em>no</em> only while a payment waits; "cancel it" means yes for a waiting cancellation. After a confirmed payment the order outcome is read back (a short bounded wait) before saying "paid"; if the order service cancelled at the last moment the customer is told nothing was charged. The order service still recomputes prices from the catalog and the ledger still refuses an overdraft: this layer adds a check, it replaces none.</p>
+<h3 id="612-refund-after-delivery-order-ledger-support">6.12 Refund after delivery (order → ledger → support)</h3>
+<div class="highlight"><pre tabindex="0"><span></span><code>POST /orders/{id}/refund-requests   (owner, order DELIVERED, no live request)  -&gt; refund_requests PENDING
+admin approve -&gt; tx { status APPROVED; outbox order.refund-approved(allocations per shipment); outbox order.refund-decided }
+ledger on order.refund-approved -&gt; tx { for each allocation: seller wallet -&gt; buyer wallet, REFUND_POST, key refund-post:&lt;refundId&gt;:&lt;shipmentId&gt; ; outbox ledger.refund-completed }
+          // a seller who has already spent the money -&gt; the whole message fails and is dead-lettered; replay once funds exist
+order on ledger.refund-completed -&gt; refunded_minor = min(total, refunded_minor + amount); progress line
+support on order.refund-decided -&gt; resume thread refund:&lt;id&gt; -&gt; notification (idempotent) -&gt; shown in the chat
+</code></pre></div>
+
+<p>Cancellation before shipping is the older path: <code>order.cancelled</code> with <code>refundRequired</code> returns the money from escrow with no approval.</p>
+<h3 id="613-elasticsearch-end-to-end-index-load-embed-search">6.13 Elasticsearch end to end (index, load, embed, search)</h3>
+<p>One walkthrough of every step where Elasticsearch (ES) is involved. Detail for single steps is in §6.8, §6.9, §3.2, §3.8, §5.4b and §12. Read from the code, not run against a live cluster. <code>CAT</code> = <code>backend/catalog/src/main/java/in/humanvoice/ecom/catalog</code>.</p>
+<figure class="arch-figure"><a href="../assets/architecture/14-elasticsearch-flow.svg" title="Open the diagram full size"><img src="../assets/architecture/14-elasticsearch-flow.svg" width="1460" height="1410" alt="Elasticsearch flow" loading="lazy" decoding="async"></a><figcaption><span>Elasticsearch flow</span><a href="diagrams.html#d-14-elasticsearch-flow">About this diagram</a></figcaption></figure>
+<p><strong>A. Who takes part</strong></p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>In this flow?</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PostgreSQL <code>catalog_db</code></td>
+<td>yes</td>
+<td>Source of truth; <code>outbox</code> table; <code>ai_call_log</code>; the fallback search</td>
+</tr>
+<tr>
+<td>Elasticsearch (alias <code>products</code>)</td>
+<td>yes</td>
+<td>Read model: text fields plus the vector field</td>
+</tr>
+<tr>
+<td>RabbitMQ</td>
+<td><strong>on the write path, never on the search request</strong></td>
+<td><code>product.changed</code> goes outbox -&gt; exchange <code>ecom.events</code> -&gt; queue <code>ai.embed</code> -&gt; Python worker (the vector). The catalog also sends ITSELF <code>catalog.product-search-changed</code> (outbox -&gt; <code>catalog.events</code> -&gt; <code>SearchIndexEventHandler</code>) so the search document is brought up to date even if the instant write failed (§6.16)</td>
+</tr>
+<tr>
+<td>Redis</td>
+<td><strong>no</strong></td>
+<td>Only holds shopping carts (order service). The gateway rate limit is in memory (<code>TokenBucketLimiter</code>); the query-vector cache is an in-process LRU in <code>QueryEmbedder</code></td>
+</tr>
+<tr>
+<td>Embedding API (OpenAI-style <code>/v1/embeddings</code>)</td>
+<td>yes</td>
+<td>Called by the worker (documents) and by the catalog (queries)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="highlight"><pre tabindex="0"><span></span><code>0. Infra        compose profile `search` (ES 8.15.3, single node) | k8s StatefulSet elasticsearch.yaml (heap 1g, login required)
+                catalog: ELASTICSEARCH_URL (empty = PostgreSQL only), app.search.alias=products, bulk-size=1000
+                model:   EMBED_MODEL_KEY=bgem3, EMBED_DIMS=1024  -&gt;  vector field vec_bgem3_1024, metadata vec_bgem3_1024_meta
+1. Create index  admin POST /api/admin/search/reindex  (SearchAdminController, ADMIN only) -&gt; ReindexService.run()
+                  createIndex("products-&lt;yyyyMMddHHmmss&gt;-&lt;hex&gt;", refresh_interval -1)      // IndexMapping.definition: dynamic strict
+                  name: english text + sayt (search_as_you_type) + keyword; brand/category/productType: text + keyword
+                  vec_&lt;key&gt;_&lt;dims&gt;: dense_vector, cosine, int8_hnsw;  _meta {hash, version, template, model, at}
+                  // NOTHING creates the index at start-up (ensureIndex() is only used by a test). Before the first reindex, search answers from PostgreSQL.
+2. Load          catalog seed script -&gt; python -m ecom_seed generate (2,000, seed 42) -&gt; load (COPY to staging, upsert)   // writes PostgreSQL directly: NO events
+                  ReindexService: keyset pages of 1000 (id &gt; last, ORDER BY id) of ACTIVE products -&gt; ProductDocument.from(p)
+                  carryVectorsAcross: _mget the live alias, copy vec + _meta of the active model so a rebuild does not re-embed
+                  _bulk index -&gt; refresh_interval 1s -&gt; refresh -&gt; swapAlias (one atomic POST /_aliases, old indexes deleted)
+                  then: python -m ecom_embed backfill   (vectors for the seeded products)           // order: seed -&gt; reindex -&gt; backfill
+3. Index a change  ProductService.create/update/archive publishes ProductChanged inside the transaction
+                  path A (search document, instant): ProductIndexer.on(AFTER_COMMIT) -&gt; ElasticsearchGateway.indexDocument -&gt; version-guarded scripted upsert (archive = status ARCHIVED, never a delete); best effort
+                  path A' (search document, guaranteed): ProductOutboxListener(BEFORE_COMMIT) -&gt; outbox catalog.product-search-changed -&gt; queue catalog.events -&gt; SearchIndexEventHandler -&gt; reads the product NOW -&gt; same guarded write; retries, then dead-letter (see 6.16)
+                  path B (vector): ProductOutboxListener(BEFORE_COMMIT) -&gt; Outbox.add -&gt; row in `outbox` -&gt; OutboxRelay (after commit; 10-min safety net; confirms, returns)
+                                   -&gt; exchange ecom.events, routing key product.changed -&gt; queue ai.embed (also ai.graph)
+4. Embed         worker (ecom_embed) EmbedHandler._product: prepare -&gt; ensure_vector_field -&gt; plan (stored hash/version via _mget)
+                  unchanged | stale -&gt; ACK;  not_indexed -&gt; RETRY (document not there yet);  else embed_and_write
+                  compose() text -&gt; content_hash() -&gt; HttpEmbedder POST /v1/embeddings (batches, threads; wrong size = permanent error)
+                  es.write_vectors: _bulk `update` + Painless: write only if version is newer (or same version, other hash) else noop; 404 -&gt; missing (never creates)
+                  failures: delay queues 10 s / 1 min / 10 min -&gt; ai.embed.dlq; poison -&gt; dlq at once; replay with `python -m ecom_embed replay`
+5. Search        GET /api/products (gateway -&gt; ProductController) -&gt; SearchRequest.of: text cut to 100 chars, lists &lt;= 20, size 1..100, 10,000-result window
+                  ProductSearchService.search -&gt; answer -&gt; ES available? -&gt; searchElasticsearch
+                    vector = QueryEmbedder.embed(q)  only if configured AND has text AND sort = relevance (LRU 500, 15 s cool-down, EMBED_TIMEOUT)
+                    SearchQueryBuilder.search(r, vector) -&gt; POST /products/_search  (body below)
+                    ES refuses the knn -&gt; keywords only;  ES unreachable -&gt; products.searchDatabase (PostgreSQL, no facets)
+                  logSearch -&gt; ai_call_log (mode, vector used/unavailable, es.took_ms, embed cache hit/miss, top 5 ids); never the raw text
+6. Return        SearchResponse { items[ProductSummary], page, size, total, totalPages, facets | null } -&gt; frontend lib/api.ts searchProducts -&gt; app/products/page.tsx
+7. Typeahead     GET /api/products/suggest?q=&amp;semantic= : under 2 chars -&gt; []; bool_prefix on name.sayt; semantic=true -&gt; one knn request; ES down -&gt; PostgreSQL
+</code></pre></div>
+
+<p><strong>B. The search request body (step 5)</strong></p>
+<div class="highlight"><pre tabindex="0"><span></span><code>{ from, size, track_total_hits: true, _source: [id,name,brand,category,productType,priceMinor,mrpMinor,discountPercent,currency,imageUrl,ratingAvg,ratingCount,status],
+  query:  function_score( bool{ filter: status=ACTIVE,
+                                must:   bool{ should: [ multi_match cross_fields AND, multi_match best_fields AND fuzziness AUTO ] },
+                                should: match_phrase name boost 6 }
+                          + field_value_factor ratingCount log1p x0.3, boost_mode sum ),    // fields name^4 brand^3 productType^2 category^1.5 highlights specText description
+  knn:    { field: vec_bgem3_1024, query_vector, k: 100, num_candidates: 200, filter: ACTIVE, boost: EMBED_VECTOR_BOOST (10), similarity: EMBED_MIN_SIMILARITY (0.40) },   // only when a vector exists
+  post_filter: selected brand / category / productType / price / rating,
+  aggs:   brand, category, productType, price ranges, rating buckets   // each aggregation applies every filter EXCEPT its own: multi-select facets
+  sort:   relevance = _score desc, ratingCount desc, id asc }
+</code></pre></div>
+
+<p>A hit found by either the keyword part or the kNN part is returned; the two scores add. User text is only ever a <code>multi_match</code> value, never <code>query_string</code>.</p>
+<p><strong>C. Return values.</strong> <code>items</code> carry the 13 <code>ProductSummary</code> fields (money in paise); <code>total</code> is <code>hits.total.value</code>; <code>totalPages = min(ceil(total/size), 10000/size)</code>; <code>facets</code> lists values with counts and <code>selected</code> (a selected value with count 0 is kept so it can be unticked) and is <code>null</code> when PostgreSQL answered. There is <strong>no</strong> <code>took</code> or <code>mode</code> field in the response: both are recorded in traces and in <code>ai_call_log.details</code>.</p>
+<p><strong>D. Tiers</strong></p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Used when</th>
+<th>Steps down when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hybrid (BM25 + kNN)</td>
+<td>embedder configured, text present, sort = relevance, query vector obtained</td>
+<td>embedding fails or times out (15 s cool-down), or ES refuses the knn</td>
+</tr>
+<tr>
+<td>Keywords only (BM25)</td>
+<td>no vector, or any non-relevance sort</td>
+<td>ES unreachable or 5xx (15 s cool-down)</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>ES not configured, no index yet (404), or ES down</td>
+<td>none; filters work, facets are <code>null</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="615-elasticsearch-index-creation-class-by-class">6.15 Elasticsearch index creation, class by class</h3>
+<figure class="arch-figure"><a href="../assets/architecture/15-index-creation-code.svg" title="Open the diagram full size"><img src="../assets/architecture/15-index-creation-code.svg" width="1700" height="2720" alt="Elasticsearch index creation" loading="lazy" decoding="async"></a><figcaption><span>Elasticsearch index creation</span><a href="diagrams.html#d-15-index-creation-code">About this diagram</a></figcaption></figure>
+<p>Which Java method creates the <code>products</code> index, in what order, and exactly when. Read from the code (paths under <code>backend/catalog/src/main/java/in/humanvoice/ecom/catalog/</code>, line numbers as of this writing), not run against a live cluster.</p>
+<p><strong>When it runs: only when an admin asks.</strong> There is no start-up hook and no schedule.</p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Moment</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Catalog boot</td>
+<td><code>ElasticsearchGateway</code> (constructor, <code>search/ElasticsearchGateway.java:50</code>) builds its <code>RestClient</code> only if <code>ELASTICSEARCH_URL</code> is not blank (<code>SearchProperties.configured()</code>). It makes <strong>no</strong> call to Elasticsearch.</td>
+</tr>
+<tr>
+<td>An admin calls <code>POST /api/admin/search/reindex</code></td>
+<td>By hand, or through the reindex or seed script. This is the only trigger.</td>
+</tr>
+<tr>
+<td>Request thread</td>
+<td><code>SearchAdminController.startReindex()</code> -&gt; <code>ReindexService.start()</code> checks, claims the "running" flag, and answers <strong>202 Accepted</strong>. No Elasticsearch call has happened yet.</td>
+</tr>
+<tr>
+<td>Background virtual thread</td>
+<td><code>ReindexService.run()</code> creates the index, loads it, refreshes it and swaps the alias.</td>
+</tr>
+<tr>
+<td>Later, any time</td>
+<td><code>GET /api/admin/search/reindex</code> returns <code>{state, indexed, total}</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Methods, in call order</strong></p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Class.method</th>
+<th>File:line</th>
+<th>What it does</th>
+<th>Thread</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>SearchAdminController.startReindex()</code></td>
+<td><code>web/SearchAdminController.java:59</code></td>
+<td>Role check (<code>@PreAuthorize ADMIN</code>); <code>elasticsearch.configured()</code> false -&gt; 503; calls <code>start()</code>; true -&gt; 202, false -&gt; 409</td>
+<td>request</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ReindexService.start()</code></td>
+<td><code>search/ReindexService.java:96</code></td>
+<td><code>configured()</code> again; <code>SearchJobLock.tryAcquire()</code> (one index job at a time); status <code>RUNNING</code>; <code>executor.submit(this::run)</code></td>
+<td>request</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ProductRepository.countByStatus(ACTIVE)</code></td>
+<td><code>product/ProductRepository.java:21</code></td>
+<td>The total for the progress counter</td>
+<td>request</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>ReindexService.run()</code></td>
+<td><code>ReindexService.java:144</code></td>
+<td>Notes <code>startedAt</code> FIRST, names the index <code>products-&lt;yyyyMMddHHmmss UTC&gt;-&lt;6 hex&gt;</code> and drives steps 5-17</td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>ElasticsearchGateway.createIndex(index, "-1")</code></td>
+<td><code>search/ElasticsearchGateway.java:294</code></td>
+<td><code>PUT /&lt;index&gt;</code> with the body from step 6; refresh off while loading</td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>IndexMapping.definition("-1", embed)</code></td>
+<td><code>search/IndexMapping.java:25</code></td>
+<td>Strict mapping and settings (with <code>createdAt</code>, <code>updatedAt</code>, <code>searchVersion</code>); adds the vector field (<code>vectorProperties</code>, line 59) only if <code>EmbedProperties.configured()</code> (<code>EmbedProperties.java:44</code>)</td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>ProductRepository.findByStatusAndIdGreaterThanOrderByIdAsc(ACTIVE, after, 1000)</code></td>
+<td><code>ProductRepository.java:29</code></td>
+<td>Next page by keyset (<code>id &gt; last</code>), never OFFSET. <strong>Loop of steps 7-11</strong></td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>ProductDocument.from(p)</code></td>
+<td><code>search/ProductDocument.java:20</code></td>
+<td>One search document per product, with <code>createdAt</code>, <code>updatedAt</code> and <code>searchVersion</code></td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>ReindexService.carryVectorsAcross(docs)</code> -&gt; <code>ElasticsearchGateway.storedFields(ids, [vec, meta])</code></td>
+<td><code>ReindexService.java:125</code>, <code>ElasticsearchGateway.java:249</code></td>
+<td><code>POST /products/_mget</code> on the <strong>live</strong> alias; copies the old vectors in. A failure is only logged (the backfill restores them)</td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>ElasticsearchGateway.bulkIndex(index, docs)</code></td>
+<td><code>ElasticsearchGateway.java:298</code></td>
+<td><code>POST /_bulk</code> (NDJSON); <code>errors:true</code> -&gt; <code>IllegalStateException</code></td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>11</td>
+<td>status update</td>
+<td><code>ReindexService.java:189</code> (<code>load</code>)</td>
+<td><code>RUNNING</code>, <code>indexed</code> so far; <code>after</code> = last id of the page</td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>setRefreshInterval(index, "1s")</code>, then <code>refresh(index)</code></td>
+<td><code>ElasticsearchGateway.java:313</code>, <code>:318</code></td>
+<td>The index becomes searchable</td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>ElasticsearchGateway.swapAlias(index)</code></td>
+<td><code>ElasticsearchGateway.java:326</code></td>
+<td><code>GET /_alias/products</code>; one atomic <code>POST /_aliases</code> (remove old, add new). Returns the old index names and <strong>keeps</strong> them</td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>ReindexService.catchUp(since)</code></td>
+<td><code>ReindexService.java:213</code></td>
+<td><code>since = start - overlap</code> (<code>app.search.catch-up-overlap</code>, 10 min). Every product (any status) with <code>updated_at &gt;= since</code> (<code>ProductRepository.java:32</code>) -&gt; <code>ProductDocument.from</code> -&gt; <code>ElasticsearchGateway.upsertDocuments</code> (<code>:127</code>): version-guarded, so it never overwrites a newer live write</td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>ReindexService.catchUpVectors(since, old)</code> -&gt; <code>ElasticsearchGateway.vectorsWrittenSince</code> (<code>:403</code>), <code>carryVectors</code> (<code>:362</code>)</td>
+<td><code>ReindexService.java:231</code></td>
+<td>Vectors the worker wrote into the OLD index since <code>since</code> are copied onto existing documents of the new one, only if newer</td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>ReconcileService.reconcile()</code></td>
+<td><code>search/ReconcileService.java:102</code></td>
+<td>Compares PostgreSQL with the index and repairs it (see 6.16); its report is part of the status</td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>ElasticsearchGateway.deleteIndex(old)</code></td>
+<td><code>ElasticsearchGateway.java:469</code></td>
+<td>Only now is the old index dropped (a failure is only logged)</td>
+<td>virtual thread</td>
+</tr>
+<tr>
+<td>18</td>
+<td>status <code>DONE</code> (<code>caughtUp</code>, <code>vectorsCaughtUp</code>, <code>reconcile</code>); <code>SearchJobLock.release()</code></td>
+<td><code>ReindexService.java</code> (<code>run</code>, <code>finally</code>)</td>
+<td>Done</td>
+<td>virtual thread</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What does not create the index</strong> (so you do not look for it there)</p>
+<ul>
+<li><strong>Start-up:</strong> nothing. The <code>RestClient</code> is built, no request is sent.</li>
+<li><strong><code>ElasticsearchGateway.ensureIndex()</code></strong> (<code>:163</code>) would create <code>&lt;alias&gt;-v1</code>, but only a test (<code>ElasticsearchAuthenticationTest</code>) calls it. <code>ReindexService.runNow()</code> (<code>:109</code>, the synchronous variant) is also called only from tests.</li>
+<li><strong><code>ProductIndexer.on(ProductChanged)</code></strong> (<code>search/ProductIndexer.java:28</code>, after commit) never creates one. With no alias it leaves the product for the first rebuild, on purpose: an index holding a single product would make search hide the rest of the catalogue.</li>
+<li><strong>The AI worker</strong> creates different things, in Python: the <code>vec_*</code> field on a live index (<code>ensure_vector_field</code>, called from <code>handlers.py:169</code> and <code>backfill.py:81</code>), the <code>reviews</code> index (<code>ensure_review_index</code>, <code>handlers.py:195</code>) and <code>kb_chunks</code> (<code>ensure_kb_index</code>, <code>handlers.py:223</code>).</li>
+</ul>
+<p><strong>If it fails.</strong> Any <code>RuntimeException</code> in <code>run()</code> sets the status to <code>FAILED</code> with the message and releases the lock. <strong>Before the switch</strong> the half-filled new index is dropped and the alias still points at the old one, so nothing is left behind and search is untouched. <strong>After the switch</strong> the new index stays live (it is complete as of the load), the old index is kept and named in <code>keptIndexes</code>: run <code>POST /api/admin/search/reconcile</code>, check, then delete the old index by hand. Before the very first successful run there is no <code>products</code> index, and search is answered from PostgreSQL.</p>
+<h3 id="616-never-lose-an-index-write-guard-durable-path-catch-up-reconcile">6.16 Never lose an index write (guard, durable path, catch-up, reconcile)</h3>
+<p>Why: PostgreSQL is the truth and Elasticsearch is a copy. A copy can only be trusted if every change reaches it exactly once in the right order, or if the difference can be found and repaired. Five layers, each covering what the one before cannot. Behaviour below is covered by the Testcontainers suites named in each row.</p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What it guarantees</th>
+<th>Where</th>
+<th>Proven by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Version</strong></td>
+<td><code>products.updated_at</code> is the version: it moves forward (at least +1 microsecond) on ANY change that alters the document: edit, archive, rating</td>
+<td><code>Product.touch</code> (<code>product/Product.java:133</code>), <code>ReviewService.refreshRating</code></td>
+<td><code>ProductVersionTest</code></td>
+</tr>
+<tr>
+<td><strong>Guarded write</strong></td>
+<td>ONE write path for all writers: a scripted upsert that merges the catalog's fields only if the incoming <code>searchVersion</code> is higher; equal or older is a no-op, so an older copy never wins and repeating a write changes nothing. The worker's <code>vec_*</code> fields are kept</td>
+<td><code>ElasticsearchGateway.upsertDocuments</code> / <code>indexDocument</code> (<code>GUARDED_WRITE</code>)</td>
+<td><code>GuardedWriteTest</code></td>
+</tr>
+<tr>
+<td><strong>Instant path + durable path</strong></td>
+<td>The seller's save is searchable when the request returns (<code>ProductIndexer</code>, best effort). The same change is also a message (<code>catalog.product-search-changed</code>, written to the outbox in the product's transaction) that <code>SearchIndexEventHandler</code> turns into a write: it reads the product from PostgreSQL NOW, so late, repeated or reordered messages cannot write stale data. Elasticsearch down: the handler fails, the listener retries with back-off, then the message is dead-lettered</td>
+<td><code>ProductOutboxListener</code>, <code>SearchIndexEventHandler</code>, <code>ReviewEventsListener</code></td>
+<td><code>DurableIndexingTest</code></td>
+</tr>
+<tr>
+<td><strong>Catch-up</strong></td>
+<td>A rebuild loses nothing changed while it ran: after the alias switch it rewrites every product changed since <code>start - overlap</code> and copies the vectors the worker wrote into the old index meanwhile; the old index is deleted last</td>
+<td><code>ReindexService.catchUp</code>, <code>catchUpVectors</code></td>
+<td><code>RebuildLosesNothingTest</code></td>
+</tr>
+<tr>
+<td><strong>Reconcile</strong></td>
+<td>The proof and the backstop: compares every ACTIVE product's version with its document and every ACTIVE document with its product; repairs missing, older, undated and orphan documents; reports counts. Runs at the end of every rebuild and on demand (<code>POST /api/admin/search/reconcile</code>, <code>GET</code> for the report); never on a schedule</td>
+<td><code>ReconcileService</code>, <code>SearchAdminController</code></td>
+<td><code>ReconcileTest</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Every products document carries <strong><code>createdAt</code></strong>, <strong><code>updatedAt</code></strong> (when it last changed; a <code>date</code>) and <strong><code>searchVersion</code></strong> (the same instant in microseconds, for the guard; a <code>date</code> keeps only milliseconds). They are mandatory: Elasticsearch cannot mark a mapping field required, so <code>ElasticsearchGateway.requireMandatoryFields</code> refuses a write without them (<code>IndexMapping.MANDATORY</code>) and the reconcile counts documents that lack them. A live index built before they existed gets the fields with one idempotent mapping update before the first guarded write. <code>reviews</code> has only <code>createdAt</code> and <code>kb_chunks</code> neither: they follow the same rule in a later step.</p>
+<p>An <strong>archived</strong> product stays in the index with <code>status=ARCHIVED</code> (every search filters on ACTIVE), so a late older write cannot bring it back; Elasticsearch remembers a delete's version only for <code>index.gc_deletes</code> (default 60 s), which would not be enough.</p>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>What goes wrong</th>
+<th>How it ends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Elasticsearch is down when a seller saves</td>
+<td>The instant write is skipped; the message is retried until Elasticsearch is back (short outage), or dead-lettered (long outage) and the next reconcile repairs it</td>
+</tr>
+<tr>
+<td>Two writes arrive out of order</td>
+<td>The older one is a no-op (guard)</td>
+</tr>
+<tr>
+<td>A product is created, edited, rated or archived during a rebuild</td>
+<td>Caught up after the switch; anything the catch-up missed is repaired by the reconcile at the end</td>
+</tr>
+<tr>
+<td>The worker writes a vector into the old index during a rebuild</td>
+<td>Copied to the new index by the vector catch-up</td>
+</tr>
+<tr>
+<td>Someone edits PostgreSQL directly or re-seeds</td>
+<td><code>seed</code> bumps <code>updated_at</code> only for changed products (<code>ai/seed/ecom_seed/loader.py</code>); direct SQL is found by the reconcile (a row with an unchanged version cannot be detected: bump <code>updated_at</code> too)</td>
+</tr>
+<tr>
+<td>The rebuild fails</td>
+<td>Before the switch: nothing left behind. After: new index live, old one kept and named (see 6.15)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Limits, stated plainly: the queue's retries cover an outage of seconds, not hours (reconcile is the backstop for those); a change made after the catch-up read its row reaches the index by the live write, so a missed one can show a few seconds late; a row changed with SQL without moving <code>updated_at</code> has nothing to compare. Everything is started by hand: no polling, no schedule.</p>
+<p>Operate it: an admin starts a rebuild or a reconcile and reads the report; missing vectors are filled by the worker's backfill.</p>
+<hr />
+<h2 id="7-security-design">7. Security design</h2>
+<figure class="arch-figure"><a href="../assets/architecture/11-security-layers.svg" title="Open the diagram full size"><img src="../assets/architecture/11-security-layers.svg" width="1500" height="960" alt="Security layers" loading="lazy" decoding="async"></a><figcaption><span>Security layers</span><a href="diagrams.html#d-11-security-layers">About this diagram</a></figcaption></figure>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Passwords</td>
+<td>bcrypt; policy enforced by validation</td>
+</tr>
+<tr>
+<td>Access token</td>
+<td>RS256, 15 min, claims <code>sub/email/name/roles</code>; verified by Nimbus with the JWKS URI and issuer check in every service</td>
+</tr>
+<tr>
+<td>Refresh token</td>
+<td>random value, only its SHA-256 stored, rotated on use, reuse of a revoked token fails; sent only in an httpOnly, <code>SameSite=Strict</code>, path-scoped cookie by the web BFF</td>
+</tr>
+<tr>
+<td>Authorisation</td>
+<td>gateway: <code>permitAll</code> lists + <code>hasRole</code> per path prefix; services: <code>@PreAuthorize</code> and ownership checks (seller owns product/shipment, buyer owns order, review needs a right)</td>
+</tr>
+<tr>
+<td>Spoofing</td>
+<td><code>TrustedIdentityHeadersFilter</code> removes client-sent identity headers</td>
+</tr>
+<tr>
+<td>Rate limiting</td>
+<td>token bucket per client and per account; <code>429</code> with <code>Retry-After</code></td>
+</tr>
+<tr>
+<td>Headers</td>
+<td>gateway: <code>nosniff</code>, <code>X-Frame-Options: DENY</code>, <code>Referrer-Policy: no-referrer</code>, <code>Permissions-Policy</code>, CSP <code>default-src 'none'</code>; web: nosniff, frame denial, safe-subset CSP, HSTS, no <code>X-Powered-By</code></td>
+</tr>
+<tr>
+<td>Network</td>
+<td>default-deny NetworkPolicy objects plus an allow list per workload</td>
+</tr>
+<tr>
+<td>AI authority</td>
+<td>the model holds no authority: no user-id or amount parameter on any tool; the customer's token is per request and never stored; changes need a plain yes in code; payments a cart fingerprint; refunds after delivery a person</td>
+</tr>
+<tr>
+<td>AI inputs</td>
+<td>retrieved text (reviews, descriptions, policies) and photos are data; replies are checked (citations, shown ids, links, token shapes); moderation fails closed to a human</td>
+</tr>
+<tr>
+<td>Voice socket</td>
+<td>one-time ticket from an authenticated call; <code>Origin</code> checked; usage limits per customer; one exact Ingress route</td>
+</tr>
+<tr>
+<td>Photos</td>
+<td>validated and cleaned, <code>bytea</code> in <code>support_db</code>, admin-only retrieval (<code>no-store</code>, <code>nosniff</code>), pruned after 30 days</td>
+</tr>
+<tr>
+<td>Secrets</td>
+<td>Kubernetes Secrets created on the server, never in Git; the deploy refuses to run without the required ones</td>
+</tr>
+<tr>
+<td>Pods</td>
+<td>non-root numeric user (10001 Java, 1000 web), no privilege escalation, capabilities dropped, seccomp RuntimeDefault, no API token mounted</td>
+</tr>
+<tr>
+<td>Data stores</td>
+<td>PostgreSQL, Redis, RabbitMQ, Elasticsearch each need a password</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="8-frontend-design-frontend">8. Frontend design (<code>frontend/</code>)</h2>
+<ul>
+<li><strong>Pages (App Router):</strong> <code>/</code> (home), <code>/products</code>, <code>/products/[id]</code>, <code>/cart</code>, <code>/orders</code>, <code>/orders/[id]</code>, <code>/wallet</code>, <code>/support</code> (the assistant), <code>/demo-shop</code> (the demo seller's products, shown to the demo purchaser), <code>/login</code>, <code>/register</code>, <code>/seller</code>, <code>/logistics</code>, <code>/admin</code>. The header shows links by role (<code>Header.tsx</code>: Orders, Wallet, Support and Cart for signed-in users; Seller, Deliveries or Admin for those roles).</li>
+<li><strong>Role workspaces:</strong> <code>/admin</code>, <code>/seller</code> and <code>/logistics</code> open in <code>WorkspaceShell</code> (<code>components/ui</code>): a sidebar of labelled views, one colour per role, only the open view loads its data, and the open view is kept in the address. Admin views: overview (stat cards, a proportional order-status bar), orders, refunds, reviews, AI quality (AI activity, moderation quality, answer quality), users. Seller: orders to ship, my products, stock (meters), list a product. Logistics: queues with live counts and shipment progress steps.</li>
+<li><strong>Server-side routes (BFF):</strong> sign-in, refresh and sign-out talk to the gateway from the server, set or clear the refresh cookie, and return only the access token to the browser.</li>
+<li><strong>API access:</strong> <code>src/lib/api.ts</code> has the server-side typed GET helpers and <code>ApiError</code> (RFC 7807 <code>detail</code> surfaced); in the browser <code>AuthProvider.authFetch</code> adds the bearer token and, on a 401, refreshes the session once (concurrent 401s share one in-flight refresh, because each refresh rotates the token) and retries; <code>next.config.ts</code> rewrites <code>/api/*</code> to the gateway (production uses the ingress) and <code>/media/*</code> to the photo server.</li>
+<li><strong>Auth state:</strong> <code>AuthProvider</code> keeps the access token in memory only.</li>
+<li><strong>Support chat</strong> (<code>components/support</code>): <code>SupportChat</code> (a fixed-height app layout, the conversation list beside the chat on wide screens, Yes / No buttons that send the words "yes" / "no", thumbs on answers, attach-a-photo control while a refund request waits, the cart badge refreshes after a cart edit), <code>VoiceControls</code> (push-to-talk over the WebSocket, playback of the streamed audio, barge-in), <code>PhotoAttach</code>. Replies go through a small safe Markdown renderer (<code>lib/markdown.tsx</code>): no raw HTML, and the only links it creates are <code>/products/&lt;uuid&gt;</code> and <code>/orders/&lt;uuid&gt;</code>; any other <code>[x](y)</code> stays text. <code>lib/capabilities.ts</code> hides voice and photo controls when the service says they are off.</li>
+<li><strong>Admin AI panels:</strong> <code>ReviewModeration</code> (queue, approve/reject, requeue), <code>AiActivity</code>, <code>ModerationQuality</code> (spot checks, drift, export), <code>RagQuality</code> (abstained and thumbs-down answers, verdicts, export), <code>RefundApprovals</code> and <code>DamageEvidence</code> (the photo verdict, the photo on request).</li>
+<li><strong>Components:</strong> <code>components/{product,cart,orders,reviews,seller,admin,fulfilment,wallet,auth,support,demo,ui}</code>; search page: <code>SearchBox</code>, <code>FilterSidebar</code>, paging helpers; product page: gallery, price block with discount, specs, rating breakdown, reviews.</li>
+<li><strong>Security headers:</strong> <code>src/lib/security-headers.ts</code>, applied in <code>next.config.ts</code>.</li>
+<li><strong>Build:</strong> <code>output: "standalone"</code>, Docker image runs <code>node server.js</code> as the <code>node</code> user.</li>
+</ul>
+<hr />
+<h2 id="9-deployment-design">9. Deployment design</h2>
+<h3 id="91-kubernetes-objects-deployk8sbase-namespace-ecom">9.1 Kubernetes objects (<code>deploy/k8s/base</code>, namespace <code>ecom</code>)</h3>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Workloads and objects</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>postgres.yaml</code></td>
+<td>StatefulSet <code>postgres</code> (+ init ConfigMap creating the six databases: identity, catalog, orders, inventory, bank, support), PVC 10 Gi, Service 5432</td>
+</tr>
+<tr>
+<td><code>elasticsearch.yaml</code></td>
+<td>StatefulSet (init container fixes volume ownership; security on, plain HTTP inside), PVC 10 Gi, probe with login</td>
+</tr>
+<tr>
+<td><code>redis.yaml</code>, <code>rabbitmq.yaml</code></td>
+<td>Deployment (password, no persistence) / StatefulSet (PVC 2 Gi, prometheus plugin config)</td>
+</tr>
+<tr>
+<td><code>identity|catalog|inventory|ledger|order|gateway|web.yaml</code></td>
+<td>Deployment (1 replica), Service 80→8080 (web 80→3000), startup/readiness/liveness probes, secrets as env, <code>enableServiceLinks: false</code>, tracing env</td>
+</tr>
+<tr>
+<td><code>ingress.yaml</code></td>
+<td>Traefik Ingress: <code>/api/support/voice</code> (Exact)→support, <code>/api</code>→gateway, <code>/</code>→web</td>
+</tr>
+<tr>
+<td><code>ai.yaml</code></td>
+<td>ConfigMap for the AI worker (embedding, moderation, KB, graph and logging settings), Deployment <code>ai-worker</code> (1 replica), Service for metrics</td>
+</tr>
+<tr>
+<td><code>support.yaml</code></td>
+<td>ConfigMap for the assistant (chat model, prices, limits, voice and vision settings), Deployment <code>support</code> (1 replica), Service 80→8086</td>
+</tr>
+<tr>
+<td><code>neo4j.yaml</code></td>
+<td>StatefulSet <code>neo4j</code> (PVC 2 Gi, Bolt only), Service</td>
+</tr>
+<tr>
+<td><code>phoenix.yaml</code></td>
+<td>optional trace viewer, <strong><code>replicas: 0</code></strong> until asked for</td>
+</tr>
+<tr>
+<td><code>backup.yaml</code></td>
+<td>PVC 15 Gi, CronJobs <code>backup</code> and <code>restore-drill</code> (both suspended), Deployment <code>backup-shell</code>; scripts in a ConfigMap</td>
+</tr>
+<tr>
+<td><code>monitoring.yaml</code></td>
+<td>Prometheus (+PVC 2 Gi, six scrape jobs), postgres-exporter, Grafana, Tempo (+PVC 1 Gi) and their ConfigMaps; dashboards in <code>monitoring/dashboards/</code> (checkout, services, platform, AI pipeline, AI calls, support)</td>
+</tr>
+<tr>
+<td><code>network-policies.yaml</code></td>
+<td>20 policy objects: default-deny plus one per workload (web, gateway, five services, postgres, rabbitmq, redis, neo4j, phoenix, elasticsearch, ai-worker, support, prometheus, postgres-exporter, tempo, grafana)</td>
+</tr>
+<tr>
+<td><code>kustomization.yaml</code></td>
+<td>resources + ConfigMap generators (scripts, dashboards, configs)</td>
+</tr>
+<tr>
+<td><code>overlays/prod</code></td>
+<td>the production overlay; the workflow appends image tags</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="92-probes-and-resources-summary">9.2 Probes and resources (summary)</h3>
+<p>Java pods: request 288–320 Mi, limit 576–640 Mi (heap 384 MB); readiness every 10 s, liveness every 30 s; startup probe tolerates ~3 minutes. AI pods: ai-worker 128 Mi / 384 Mi, support 192 Mi / 512 Mi, Neo4j 1 Gi / 1536 Mi (heap 512 MB, page cache 256 MB), Phoenix (when on) 256 Mi / 768 Mi. Memory totals are in diagram 05.</p>
+<figure class="arch-figure"><a href="../assets/architecture/05-deployment-and-memory.svg" title="Open the diagram full size"><img src="../assets/architecture/05-deployment-and-memory.svg" width="1500" height="980" alt="Deployment" loading="lazy" decoding="async"></a><figcaption><span>Deployment</span><a href="diagrams.html#d-05-deployment-and-memory">About this diagram</a></figcaption></figure>
+<h3 id="94-delivery-pipeline-githubworkflowsdeployyml">9.4 Delivery pipeline (<code>.github/workflows/deploy.yml</code>)</h3>
+<figure class="arch-figure"><a href="../assets/architecture/09-delivery-pipeline.svg" title="Open the diagram full size"><img src="../assets/architecture/09-delivery-pipeline.svg" width="1500" height="860" alt="Pipeline" loading="lazy" decoding="async"></a><figcaption><span>Pipeline</span><a href="diagrams.html#d-09-delivery-pipeline">About this diagram</a></figcaption></figure>
+<p>Inputs: <code>ref</code>, <code>services</code> (<code>all</code> or a comma list of the nine: identity, catalog, inventory, ledger, order, gateway, web, ai-worker, support), <code>deploy</code> (true/false). Build job per service (JDK 21 + <code>./mvnw verify</code>, Node 22 lint/typecheck/test, or Python 3.11 + <code>uv run python -m pytest tests</code> with real containers), then Docker build/push to GHCR with the full SHA; the deploy job connects to the server, checks required secrets, keeps running tags for unselected services, renders <code>overlays/prod</code>, applies, waits for each selected rollout (undo on failure) and smoke-tests the public URL.</p>
+<h3 id="95-backups-deployk8sbasebackupsh">9.5 Backups (<code>deploy/k8s/base/backup/*.sh</code>)</h3>
+<p><code>backup.sh</code> builds <code>&lt;stamp&gt;.partial</code>, per database counts → <code>pg_dump -Fc</code> → counts → <code>pg_restore --list</code>, writes <code>SHA256SUMS</code> and <code>MANIFEST</code>, renames atomically, repoints <code>latest</code>, applies retention (newest 7 + 4 Sundays). <code>restore-drill.sh</code> restores every dump into <code>drill_&lt;db&gt;</code>, requires restored row counts between the recorded before/after counts, drops the scratch databases and exits 0 only if everything passed. Both are started by hand.</p>
+<hr />
+<h2 id="10-observability-design">10. Observability design</h2>
+<figure class="arch-figure"><a href="../assets/architecture/10-observability.svg" title="Open the diagram full size"><img src="../assets/architecture/10-observability.svg" width="1500" height="980" alt="Observability" loading="lazy" decoding="async"></a><figcaption><span>Observability</span><a href="diagrams.html#d-10-observability">About this diagram</a></figcaption></figure>
+<ul>
+<li><strong>Metrics:</strong> Micrometer → <code>/actuator/prometheus</code> (tag <code>application</code>); HTTP latency histograms with bounded buckets (5 ms–5 s); business metrics <code>ecom_events_published_total</code>, <code>…consumed_total</code>, <code>…failed_total</code>, <code>…unroutable_total</code> (all pre-registered at zero for the seven routing keys so the first event is visible) and the gauge <code>ecom_outbox_pending</code>. RabbitMQ per-queue metrics; PostgreSQL sizes and connections; Prometheus scrape interval 60 s, retention 7 d / 1 GB.</li>
+<li><strong>Traces:</strong> Micrometer Tracing (OpenTelemetry bridge), OTLP/HTTP to Tempo, sampling <code>TRACING_SAMPLING</code> (default 1.0); <code>/actuator</code> spans and scheduled-task observations are suppressed (<code>TracingConfig</code>); the HTTP clients that call Catalog carry the context; the outbox carries it across messaging.</li>
+<li><strong>Logs:</strong> every line carries <code>[traceId-spanId]</code>; container logs are searched by trace id.</li>
+<li><strong>Dashboards (six):</strong> <em>Checkout and events</em> (placed/paid/refused/delivered, outbox backlog, DLQ depth, unroutable, failed handlings, queue depths, checkout latency), <em>Services</em> (traffic, errors, p95, memory, connections), <em>Databases and messaging</em> (sizes, connections, transactions, RabbitMQ, Prometheus storage), <em>AI pipeline</em> (embedding and moderation throughput, retries, dead letters, verdict delay), <em>AI calls</em> (model-call outcome, tokens, estimated cost, latency per model), <em>Support assistant</em> (turns by outcome, tool calls, guardrail actions, refund workflows and decisions, retrieval and abstention counts, voice stage times).</li>
+<li><strong>AI metrics:</strong> worker and catalog <code>ecom_ai_messages_total</code>, <code>ecom_ai_model_calls_total</code>, <code>ecom_ai_model_call_seconds</code>, <code>ecom_ai_tokens_total</code>, <code>ecom_ai_cost_usd_total</code>, <code>ecom_ai_retries_total</code>, <code>ecom_ai_dead_lettered_total</code>, <code>ecom_ai_moderation_verdicts_total</code>, <code>ecom_ai_verdict_seconds</code>; support <code>ecom_support_turns_total{outcome}</code>, <code>…_turn_seconds</code>, <code>…_tool_calls_total{tool,outcome}</code>, <code>…_guardrail_total{rule,action}</code>, <code>…_refund_workflows_total{state}</code>, <code>…_refund_decisions_total{result}</code>, <code>…_retrieval_total</code>, <code>…_abstained_turns_total</code>, <code>…_plan_total</code>, <code>…_feedback_total</code>, <code>…_configured</code>, and the voice stage timings (<code>ecom_support_voice_stage_seconds</code>).</li>
+<li><strong>AI traces:</strong> model calls follow the OpenTelemetry GenAI naming; one trace per review and per search; spans per assistant tool carry retrieval counts and never text; Phoenix can additionally receive spans when switched on.</li>
+</ul>
+<hr />
+<h2 id="11-test-design">11. Test design</h2>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Where</th>
+<th>Highlights</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identity</td>
+<td><code>AuthFlowTest</code>, <code>DemoUserSeederTest</code>, <code>UserResponseTest</code></td>
+<td>every auth path incl. rotation, wrong role → 403, metrics endpoint</td>
+</tr>
+<tr>
+<td>Catalog</td>
+<td><code>ProductApiTest</code>, <code>ReviewApiTest</code>, <code>Elasticsearch*Test</code>, <code>DatabaseFallbackSearchTest</code>, <code>RatingsMigrationTest</code>, <code>ElasticsearchAuthenticationTest</code>, <code>GuardedWriteTest</code>, <code>DurableIndexingTest</code>, <code>RebuildLosesNothingTest</code>, <code>ReconcileTest</code></td>
+<td>real Elasticsearch incl. outage, missing index, secured cluster, stale and repeated writes, rebuild and repair</td>
+</tr>
+<tr>
+<td>Order</td>
+<td><code>OrderFlowTest</code>, <code>FulfilmentFlowTest</code>, <code>OrderMessagingTest</code>, <code>OutboxPublishOnCommitTest</code>, <code>TraceContinuityTest</code>, <code>PendingOrderSweeperTest</code>, <code>*ApiTest</code></td>
+<td>saga answers, duplicates, cancel races, timeout, publish-on-commit, rollback sends nothing, trace across HTTP/outbox/broker</td>
+</tr>
+<tr>
+<td>Inventory / Ledger</td>
+<td><code>ReservationServiceTest</code>, <code>LedgerServiceTest</code>, <code>*MessagingTest</code>, <code>MessagingTest</code>, <code>OutboxPublishOnCommitTest</code>, <code>TraceContinuityTest</code>, <code>MessagingMetricsTest</code></td>
+<td>no oversell, idempotent payments, DLQ, unroutable, metrics</td>
+</tr>
+<tr>
+<td>Gateway</td>
+<td><code>GatewayRoutingTest</code>, <code>TokenBucketLimiterTest</code></td>
+<td>routing, headers, role rules, rate limit, trace forwarding</td>
+</tr>
+<tr>
+<td>Web</td>
+<td>Vitest (<code>*.test.ts(x)</code>)</td>
+<td>components, API helpers, BFF routes, security headers</td>
+</tr>
+<tr>
+<td>AI worker</td>
+<td><code>ai/workers/tests</code></td>
+<td>text/hash/version rules, handlers (stale, duplicate, poison, retry ladder), moderation rules and strict parsing, chunking, graph upserts against real Neo4j, integration with real Elasticsearch and RabbitMQ, feedback merge, monitoring and manifest checks</td>
+</tr>
+<tr>
+<td>Support assistant</td>
+<td><code>ai/support/tests</code></td>
+<td>agent gate (nothing before the yes, hostile text, a changed order or cart between question and yes), tools reject a model-supplied user id, identity and conversation isolation, refund workflow including a restart (real PostgreSQL), listener against real RabbitMQ, planner accuracy floor, guardrails, shopping (51 tests: changed cart, double yes, low wallet), voice session and tickets, vision rules, manifests against the settings loaders</td>
+</tr>
+<tr>
+<td>AI contracts</td>
+<td><code>KbIndexContractTest</code>, <code>KbSearchTest</code>, <code>KbDocumentsTest</code>, <code>RatingsMigrationTest</code>, <code>AiActivityApiTest</code> (catalog); <code>backend/contracts/*</code> samples</td>
+<td>both sides of every event, chunk, graph and index shape are checked against the same sample</td>
+</tr>
+<tr>
+<td>Evaluation</td>
+<td><code>eval/*_golden.json</code></td>
+<td><code>eval-support</code> (95 cases on <code>support-v9</code>, nine scripted worst-case models offline), <code>eval-kb</code>, <code>eval-graph</code>, <code>eval-moderation</code> (81 reviews), search <code>eval</code> (58 queries)</td>
+</tr>
+<tr>
+<td>Tooling</td>
+<td><code>ai/seed/tests</code></td>
+<td>seeders (guards, determinism, public mode), backup scripts on PostgreSQL, monitoring against real Prometheus/Grafana/Tempo/RabbitMQ, network policies (evaluator + real K3s), hardening/guard tests (no frequent timers, no literal secrets)</td>
+</tr>
+<tr>
+<td>E2E</td>
+<td>end-to-end scripts</td>
+<td>full checkout and seeded-data checks</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run: <code>cd backend/&lt;svc&gt; &amp;&amp; ./mvnw test</code> (needs Docker), <code>cd frontend &amp;&amp; npx vitest run</code>, <code>cd ai/seed &amp;&amp; uv run python -m pytest tests</code>, and the same pytest command in <code>ai/workers</code> and <code>ai/support</code>. Run the heavy suites one at a time on a laptop.</p>
+<hr />
+<h2 id="12-failure-modes-and-behaviour">12. Failure modes and behaviour</h2>
+<div class="tablewrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RabbitMQ down at commit</td>
+<td>rows stay in <code>outbox</code>; relay retries 1 s → 60 s; checkout still returns 201; dashboards show the backlog</td>
+</tr>
+<tr>
+<td>Event published twice</td>
+<td>consumer inbox returns "not first time" → ignored</td>
+</tr>
+<tr>
+<td>Consumer exception</td>
+<td>5 attempts with back-off, then <code>&lt;queue&gt;.dlq</code>; <code>ecom_events_failed_total</code> rises</td>
+</tr>
+<tr>
+<td>Event with no bound queue</td>
+<td>stays in outbox, <code>ecom_events_unroutable_total</code> rises</td>
+</tr>
+<tr>
+<td>Out of stock / low balance</td>
+<td>the order is cancelled with a reason; nothing else changes</td>
+</tr>
+<tr>
+<td>Payment after cancellation</td>
+<td>refunded automatically</td>
+</tr>
+<tr>
+<td>Catalog down during checkout</td>
+<td>503 to the shopper; no order is created</td>
+</tr>
+<tr>
+<td>Elasticsearch down</td>
+<td>database search; 15 s cool-down</td>
+</tr>
+<tr>
+<td>Redis down</td>
+<td>cart endpoints fail; orders already placed are unaffected</td>
+</tr>
+<tr>
+<td>Tempo / Prometheus / Grafana down</td>
+<td>no effect on the shop</td>
+</tr>
+<tr>
+<td>Pod restart</td>
+<td>state is in PostgreSQL/Redis/RabbitMQ volumes; start-up drain sends anything unsent</td>
+</tr>
+<tr>
+<td>Bad deploy</td>
+<td>rollout fails its readiness probe → automatic <code>rollout undo</code></td>
+</tr>
+<tr>
+<td>Embedding API slow or down</td>
+<td>search falls back to keywords; the worker retries through the delay queues, then the DLQ; replay when fixed</td>
+</tr>
+<tr>
+<td>Moderation model unset, down or returns junk</td>
+<td>reviews stay <code>PENDING</code> or become <code>NEEDS_REVIEW</code>; nothing is auto-approved; "Check stuck reviews again" re-sends</td>
+</tr>
+<tr>
+<td>Chat model down or key missing</td>
+<td>the chat answers "try again" (503) or the pod starts switched off; nothing changes in the shop</td>
+</tr>
+<tr>
+<td>Customer replies "yes" after the order shipped or the cart changed</td>
+<td>nothing is cancelled or paid; the customer is told what changed</td>
+</tr>
+<tr>
+<td>A hostile review or product text tells the assistant to act</td>
+<td>at worst the cart is filled (capped, shown at the confirmation); no payment, cancellation or refund without the customer's own yes</td>
+</tr>
+<tr>
+<td>Refund approved but a seller already spent the payout</td>
+<td>the ledger fails the whole reversal, the message is dead-lettered, replay after the seller has funds; the buyer sees nothing until it succeeds</td>
+</tr>
+<tr>
+<td>Support pod down during a refund decision</td>
+<td><code>order.refund-decided</code> waits in the durable <code>support.events</code> queue; the customer is told when the pod returns</td>
+</tr>
+<tr>
+<td>Neo4j down, or the catalog's search down, for the assistant</td>
+<td>that tool fails soft (the graph query has a timeout); the other sources continue</td>
+</tr>
+<tr>
+<td>Voice socket refused (4401 / 4409)</td>
+<td>no ticket, used ticket, voice off, or a second call by the same customer; the typed chat keeps working</td>
+</tr>
+<tr>
+<td>Voice first audio slower than 2 s</td>
+<td>measured 4.2 s mean, about 89% in the agent turn</td>
+</tr>
+<tr>
+<td>Backfill hits the CPU-credit limit</td>
+<td>slower batches and timeouts; run with <code>--duty</code> and retries, plan for the baseline rate</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="13-extension-points">13. Extension points</h2>
+<ul>
+<li>New consumers attach to <code>ecom.events</code> with their own queue and DLQ; no change to producers. The AI worker and the support assistant were added exactly this way.</li>
+<li>A new embedding model: stage it as <code>NEXT_EMBED_*</code> (own vector field), <code>backfill --next</code>, <code>eval --next</code>, switch by configuration; the old field stays until removed. Rollback is putting the old values back.</li>
+<li>A new speech provider: one module in <code>ecom_support/voice/providers.py</code> plus one registry line; compare with <code>eval-voice</code> and the saved JSON.</li>
+<li>A new assistant tool: add it to <code>tools.py</code> with no user or amount parameter, declare whether it mutates (mutating tools are parked behind the confirmation gate), add worst-case and real-model evaluation cases, bump <code>prompts.VERSION</code>, run <code>eval-support --offline</code> and then the real run before deploying.</li>
+<li>A new knowledge source: add a document type or a graph relationship through the contracts in <code>backend/contracts/</code> so both sides' tests fail on drift.</li>
+<li>Identity headers (<code>X-User-Id</code>, <code>X-User-Roles</code>) are set by the gateway from the verified token, so a service behind it never trusts a client-supplied identity; the assistant additionally forwards the customer's own token, so the services it calls authorise the customer, not the assistant.</li>
+</ul>
+</article>
+</div>

@@ -17,6 +17,12 @@
 - [How apartment gate vehicle logging works](https://humanvoice.in/guides/apartment-gate-vehicle-logging.html): Register resident vehicles once, then have the guard scan each number plate at the gate. Known vehicles match instantly, unknown ones are logged as visitors, and every entry and exit is recorded with the operator's name.
 - [Family location sharing: a privacy checklist](https://humanvoice.in/guides/family-location-sharing-privacy.html): Before using any family location app, check who can see your location, what the company stores, whether it shows ads or sells data, and whether you can delete your account and data yourself.
 
+## Engineering project
+- [From Prompt to Production: Building an Enterprise E-Commerce System with Claude Code](https://humanvoice.in/architecture/): An online shop with five event-driven Java services, an AI assistant with guardrails, search by meaning and a manual delivery pipeline, running on one small server.
+- [High-level design: Agentic E-Commerce](https://humanvoice.in/architecture/high-level-design.html): High-level design of a multi-vendor online shop with an AI plane: goals, building blocks, design decisions, key flows, operations and security.
+- [Architecture diagrams: Agentic E-Commerce](https://humanvoice.in/architecture/diagrams.html): Architecture diagrams of the Agentic E-Commerce system: overview, checkout saga, data model, deployment, security, search and the AI platform.
+- [Low-level design: Agentic E-Commerce](https://humanvoice.in/architecture/low-level-design.html): Low-level design of the Agentic E-Commerce system: services and APIs, database tables, events and queues, algorithms, Kubernetes objects and tests.
+
 ## Support and privacy
 - [Where is my people support](https://humanvoice.in/where-is-my-people/support.html)
 - [Where is my people privacy policy](https://humanvoice.in/where-is-my-people/privacy.html)

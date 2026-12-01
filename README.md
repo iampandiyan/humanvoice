@@ -14,7 +14,9 @@ where-is-my-people/delete-account.html   account deletion page (generated)
 shared-ai-budget-tracker/tutorial.html   tutorial (copied from content/.../tutorial.source.html)
 assets/                    style.css, translate.js, images (icons and screenshots from each app's Google Play page), share images
 content/                   the privacy policy texts (copied word for word from the old per-app repos)
-tools/products.mjs         ALL page text and links for the five apps
+architecture/              the engineering project pages (generated)
+content/architecture/      their page bodies, and assets/architecture/ their diagrams: written by the eCommerce project, never edited here
+tools/products.mjs         ALL page text and links for the five apps and the engineering project
 tools/build.mjs            generates the pages, sitemap.xml, robots.txt, llms.txt, site.webmanifest, 404.html
 tools/og.mjs               renders share images and icon PNGs (needs Microsoft Edge or Google Chrome)
 tools/verified-i18n.mjs     text of where-is-my-people/verified.html in 16 languages (the page where the signup email link lands; noindex, not in the sitemap; switched on by `hasVerified` in products.mjs)
@@ -33,6 +35,13 @@ edit `tools/products.mjs` (text and links) or `content/` (policies) and rebuild.
 5. `git add -A`, `git commit -m "Describe the change"`, `git push`. GitHub Pages updates in a few minutes.
 
 Node 18 or newer is needed for the tools (`node --version`).
+
+## Engineering project (/architecture/)
+
+The title, summary and links are `PROJECT` in `tools/products.mjs`. The design text and diagrams come from the eCommerce
+project's publisher, which filters its private documents; to change them, change them there and publish again, then run
+`node tools/build.mjs` and `node tools/check.mjs` here and read the diff before pushing. If `content/architecture/` is
+absent the site builds without the Architecture links. `node tools/og.mjs architecture` renders only its share image.
 
 ## Common edits
 
