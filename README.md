@@ -16,7 +16,7 @@ assets/                    style.css, translate.js, images (icons and screenshot
 content/                   the privacy policy texts (copied word for word from the old per-app repos)
 architecture/              the engineering project pages (generated)
 content/architecture/      their page bodies, and assets/architecture/ their diagrams: written by the eCommerce project, never edited here
-tools/products.mjs         ALL page text and links for the five apps and the engineering project
+tools/products.mjs         ALL page text and links for the six apps and the engineering project
 tools/build.mjs            generates the pages, sitemap.xml, robots.txt, llms.txt, site.webmanifest, 404.html
 tools/og.mjs               renders share images and icon PNGs (needs Microsoft Edge or Google Chrome)
 tools/verified-i18n.mjs     text of where-is-my-people/verified.html in 16 languages (the page where the signup email link lands; noindex, not in the sitemap; switched on by `hasVerified` in products.mjs)

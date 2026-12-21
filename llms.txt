@@ -8,6 +8,7 @@
 - [Shared AI Budget Tracker](https://humanvoice.in/shared-ai-budget-tracker/): Shared AI Budget Tracker is a personal and family finance app for iPhone and Android. (also known as Family Budget, BudgetTracker)
 - [One On One Tracker](https://humanvoice.in/one-on-one-tracker/): One On One Tracker is a meeting-history app for managers, mentors and professionals. (also known as OneOnOneTracker)
 - [ANPR Smart Gate Tracker](https://humanvoice.in/smart-gate/): ANPR Smart Gate Tracker is an Android app for apartment communities that scans vehicle number plates at the gate and logs entries, exits and visitors. (also known as Smart Gate, Smart Gate - ANPR Security)
+- [Rainy Day](https://humanvoice.in/rainy-day/): Rainy Day is a free, offline 3D endless-runner game for Android where you dodge puddles, collect coins and umbrellas, and stay dry.
 
 ## Guides
 - [All guides](https://humanvoice.in/guides/)
@@ -38,6 +39,8 @@
 - [About ANPR Smart Gate Tracker](https://humanvoice.in/smart-gate/about.html): Scan number plates offline, log entries and exits, and manage residents with Admin, Operator and Viewer roles. A gate security app for apartments.
 - [ANPR Smart Gate Tracker support](https://humanvoice.in/smart-gate/support.html)
 - [ANPR Smart Gate Tracker privacy policy](https://humanvoice.in/smart-gate/privacy.html)
+- [Rainy Day support](https://humanvoice.in/rainy-day/support.html)
+- [Rainy Day privacy policy](https://iampandiyan.github.io/RainyDayPrivacyPolicy/)
 - [Delete your Where is my people account](https://humanvoice.in/where-is-my-people/delete-account.html)
 
 ## Contact

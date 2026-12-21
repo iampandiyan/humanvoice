@@ -55,7 +55,7 @@ for (const [size, out] of [[180, "apple-touch-icon.png"], [192, "assets/icons/ic
   shot(`<style>html,body{margin:0;background:#fff}img{display:block;width:${size}px;height:${size}px}</style><img src="${fileUrl("favicon.svg")}">`, out, size, size);
 }
 
-// Home share image: brand + tagline + the five app icons
+// Home share image: brand + tagline + the six app icons
 const icons = PRODUCTS.map((p) => `<img src="${fileUrl(iconOf(p))}" style="width:132px;height:132px;border-radius:30px;box-shadow:0 8px 24px rgba(23,50,77,.18)">`).join("");
 shot(
   `<style>${base}.c{width:1040px}h1{font-size:104px;margin:0 0 12px;color:#1a5c99;letter-spacing:-2px}p{font-size:38px;margin:0 0 44px;color:#4f6479;line-height:1.3}.r{display:flex;gap:28px}</style>

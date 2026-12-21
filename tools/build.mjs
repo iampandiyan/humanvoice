@@ -57,6 +57,9 @@ for (const p of PRODUCTS) p.img = productImages(p);
 const img = (info, alt, { eager = false, cls = "" } = {}, depth = 0) =>
   `<img${cls ? ` class="${cls}"` : ""} src="${up(depth)}${info.src}" width="${info.w}" height="${info.h}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 
+// Privacy policy link: an app whose policy is hosted elsewhere sets privacyUrl.
+const privHref = (p, prefix = "") => p.privacyUrl || `${prefix}privacy.html`;
+
 const storeButtons = (p, depth) => {
   const out = [];
   if (p.stores.apple) out.push(`<a class="btn" href="${p.stores.apple}" rel="noopener">Download on the App Store</a>`);
@@ -71,7 +74,7 @@ const linkButtons = (p, depth, { details = true } = {}) => {
   const more = details
     ? `<a class="btn btn--ghost btn--more" href="${b}${p.about ? "about.html" : ""}" aria-label="More details about ${esc(p.name)}">More details &rarr;</a>`
     : "";
-  return `<div class="btn-row btn-row--links${details ? " btn-row--three" : ""}">${more}<a class="btn btn--ghost" href="${b}support.html">Support</a><a class="btn btn--ghost" href="${b}privacy.html">Privacy policy</a></div>`;
+  return `<div class="btn-row btn-row--links${details ? " btn-row--three" : ""}">${more}<a class="btn btn--ghost" href="${b}support.html">Support</a><a class="btn btn--ghost" href="${privHref(p, b)}">Privacy policy</a></div>`;
 };
 
 const breadcrumbLd = (items) => ({
@@ -148,7 +151,7 @@ ${body}
 <footer class="site-footer"><div class="wrap">
 <div><strong>${SITE.name}</strong> &middot; ${esc(SITE.tagline)}<br>&copy; ${SITE.year} ${esc(SITE.owner)}</div>
 <nav aria-label="Guides and projects"><a href="${u}guides/">Guides</a>${archLink(u)}</nav>
-<nav aria-label="Privacy policies"><span>Privacy:</span>${PRODUCTS.map((p) => `<a href="${u}${p.slug}/privacy.html">${esc(p.name)}</a>`).join("")}</nav>
+<nav aria-label="Privacy policies"><span>Privacy:</span>${PRODUCTS.map((p) => `<a href="${privHref(p, `${u}${p.slug}/`)}">${esc(p.name)}</a>`).join("")}</nav>
 </div></footer>
 ${langs ? `<script src="${u}assets/translate.js" defer></script>` : ""}${scripts.map((s) => `<script src="${u}${s}" defer></script>`).join("")}
 </body>
@@ -227,7 +230,7 @@ ${titleBand(2, `<a class="btn" href="architecture/">See the architecture</a> ${l
     shell({
       depth: 0,
       title: "Humanvoice: Simple, privacy-friendly mobile apps",
-      description: "Simple, privacy-friendly mobile apps: family location sharing, a kids video player, a family budget tracker, a meeting tracker and apartment gate tracking.",
+      description: "Privacy-friendly mobile apps: family location sharing, a kids video player, a budget tracker, a meeting tracker, gate tracking and a rainy-day runner game.",
       canonicalPath: "",
       ogImage: "assets/og/home.png",
       ogAlt: "Humanvoice: simple, privacy-friendly mobile apps",
@@ -278,7 +281,7 @@ ${tutorialHtml}
 <h2 id="h-faq">Frequently asked questions</h2>
 ${faqHtml(p.faq)}
 ${guidesFor(p.slug).length ? `<p>Guides: ${guidesFor(p.slug).map((g) => `<a href="../guides/${g.slug}.html">${esc(g.h1)}</a>`).join(" &middot; ")}</p>` : ""}
-<p>More help: <a href="support.html">${esc(p.name)} support</a> &middot; <a href="privacy.html">Privacy policy</a>${p.hasTerms ? ` &middot; <a href="terms.html">Terms of service</a>` : ""}${p.hasDelete ? ` &middot; <a href="delete-account.html">Delete your account</a>` : ""}</p>
+<p>More help: <a href="support.html">${esc(p.name)} support</a> &middot; <a href="${privHref(p)}">Privacy policy</a>${p.hasTerms ? ` &middot; <a href="terms.html">Terms of service</a>` : ""}${p.hasDelete ? ` &middot; <a href="delete-account.html">Delete your account</a>` : ""}</p>
 </div></section>`;
 
   const sameAs = [p.stores.apple, p.stores.play].filter(Boolean);
@@ -471,7 +474,7 @@ ${storeButtons(p, 1)}
 <div class="card faq">
 <h2 id="h-faq">Frequently asked questions</h2>
 ${faqHtml(p.faq)}
-<p>More: <a href="./">${esc(p.name)} overview</a> &middot; <a href="support.html">Support</a> &middot; <a href="privacy.html">Privacy policy</a></p>
+<p>More: <a href="./">${esc(p.name)} overview</a> &middot; <a href="support.html">Support</a> &middot; <a href="${privHref(p)}">Privacy policy</a></p>
 </div>
 </section>`);
 
@@ -542,7 +545,7 @@ function buildSupport(p) {
 <div class="card faq">
 <h2>Common questions</h2>
 ${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}
-<p>See also: <a href="${p.about ? "about.html" : "./"}">About ${esc(p.name)}</a> &middot; <a href="privacy.html">Privacy policy</a>${p.hasDelete ? ` &middot; <a href="delete-account.html">Delete your account</a>` : ""}</p>
+<p>See also: <a href="${p.about ? "about.html" : "./"}">About ${esc(p.name)}</a> &middot; <a href="${privHref(p)}">Privacy policy</a>${p.hasDelete ? ` &middot; <a href="delete-account.html">Delete your account</a>` : ""}</p>
 </div>
 </section>`;
   savePage(
@@ -646,7 +649,7 @@ ${form}
 <div class="card faq">
 <h2>Good to know</h2>
 ${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}
-<p>See also: <a href="privacy.html">Privacy policy</a> &middot; <a href="support.html">Support</a></p>
+<p>See also: <a href="${privHref(p)}">Privacy policy</a> &middot; <a href="support.html">Support</a></p>
 </div>
 </section>`;
   savePage(
@@ -687,7 +690,7 @@ function buildJoin(p) {
 <li><strong>Tap "I have an invite code"</strong> and enter the code above. You will be asked to confirm, and then the family's owner has to approve your request before you can see anyone.</li>
 </ol>
 <p>Only the members of a family can see each other's location, and only after the owner has approved each person. You can leave a family at any time.</p>
-<p>See also: <a href="privacy.html">Privacy policy</a> &middot; <a href="support.html">Support</a></p>
+<p>See also: <a href="${privHref(p)}">Privacy policy</a> &middot; <a href="support.html">Support</a></p>
 </div>
 </section>
 <script>
@@ -871,7 +874,7 @@ ${s.html}`).join("")}
 <h2>Frequently asked questions</h2>
 <div class="faq">${g.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</div>
 ${storeButtons(p, 1)}
-<p>More: <a href="../${p.slug}/">${esc(p.name)}</a> &middot; <a href="../${p.slug}/support.html">Support</a> &middot; <a href="../${p.slug}/privacy.html">Privacy policy</a></p>
+<p>More: <a href="../${p.slug}/">${esc(p.name)}</a> &middot; <a href="../${p.slug}/support.html">Support</a> &middot; <a href="${privHref(p, `../${p.slug}/`)}">Privacy policy</a></p>
 <h2>Related guides</h2>
 <ul>${related.map((r) => `<li><a href="${r.slug}.html">${esc(r.h1)}</a></li>`).join("")}</ul>
 </div></article>`;
@@ -1001,7 +1004,7 @@ function buildFiles() {
     ...PRODUCTS.flatMap((p) => [
       ...(p.about ? [`- [About ${p.name}](${SITE.url}/${p.slug}/about.html): ${p.about.seoDescription}`] : []),
       `- [${p.name} support](${SITE.url}/${p.slug}/support.html)`,
-      `- [${p.name} privacy policy](${SITE.url}/${p.slug}/privacy.html)`,
+      `- [${p.name} privacy policy](${p.privacyUrl || `${SITE.url}/${p.slug}/privacy.html`})`,
     ]),
     ...PRODUCTS.filter((p) => p.hasDelete).map((p) => `- [Delete your ${p.name} account](${SITE.url}/${p.slug}/delete-account.html)`),
     "",

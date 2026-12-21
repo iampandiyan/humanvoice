@@ -27,13 +27,13 @@ export const keepTogether = (html) => html.replace(/(E-Commerce|Claude Code)/g, 
 
 const ALL_LANGS = "en,ta,te,ml,kn,hi,de,fr,es,ja,pt,ko,zh-CN,it,id,ar";
 
-// Order here = order of the five layers on the home page.
+// Order here = order of the six layers on the home page.
 export const PRODUCTS = [
   {
     slug: "where-is-my-people",
     name: "Where is my people",
     altNames: [],
-    status: "soon", // "live" | "soon"
+    status: "live", // "live" | "soon"
     tagline: "See where your family is, and keep it private.",
     definition:
       "Where is my people is a family location-sharing app for iPhone and Android. Family members see each other on a live map with battery level and the place they are at, and location is shared only inside the family.",
@@ -46,8 +46,8 @@ export const PRODUCTS = [
       "Export your data or delete your account at any time, inside the app",
     ],
     facts: [
-      ["Status", "Coming soon to the App Store and Google Play"],
-      ["Platforms", "iPhone and Android"],
+      ["Status", "Available on Google Play; iPhone version coming soon"],
+      ["Platforms", "Android now, iPhone coming soon"],
       ["Languages", "16, including English, Tamil, Hindi and Arabic"],
       ["Who sees your location", "Only the members of your family"],
       ["Location history", "Your last 3 days with activity, per family, then deleted automatically"],
@@ -57,8 +57,8 @@ export const PRODUCTS = [
     category: "Lifestyle",
     schemaCategory: "LifestyleApplication",
     os: "iOS, Android",
-    free: null, // price not announced
-    stores: { apple: null, play: null },
+    free: null, // price not stated on the site
+    stores: { apple: null, play: "https://play.google.com/store/apps/details?id=com.humanvoice.whereIsMyPeople" },
     hasPrivacy: true,
     privacyLangs: ALL_LANGS,
     hasDelete: true,
@@ -84,7 +84,7 @@ export const PRODUCTS = [
       ["Is there an age limit?", "Yes. The app is for adults aged 18 and over."],
       ["How do I delete my account and data?", "Open the app, go to Settings and choose Delete account. You can also request deletion from the account deletion page on this site."],
       ["Can I get a copy of my data?", "Yes. In the app, go to Settings and choose Export my data."],
-      ["Is the app available yet?", "Not yet. It is coming to the App Store and Google Play; this page will link to both when it is released."],
+      ["Is the app available yet?", "Yes, on Google Play for Android. The iPhone version is not on the App Store yet; this page will link to it when it is released."],
     ],
     supportFaq: [
       ["My location is not updating.", "Make sure location permission is set to Allow all the time (Android) or Always (iPhone), that battery saver is not restricting the app, and that the phone has an internet connection."],
@@ -608,6 +608,59 @@ export const PRODUCTS = [
     supportFaq: [
       ["How do I back up the gate database?", "If your community administrator has configured it, the app backs up to the administrator's Google Drive. Email us if you need help restoring a backup."],
       ["A visitor's plate is not recognised.", "Retake the scan in good light, or enter the vehicle number manually."],
+    ],
+  },
+  {
+    slug: "rainy-day",
+    name: "Rainy Day",
+    altNames: [],
+    seoTitle: "Rainy Day: Offline Endless Runner Game for Android",
+    status: "live",
+    tagline: "Run, ride and dodge puddles in the rain.",
+    definition:
+      "Rainy Day is a free, offline 3D endless-runner game for Android where you dodge puddles, collect coins and umbrellas, and stay dry. Swipe to change lane and jump over obstacles in rainy worlds. It has no ads, no accounts and no internet connection.",
+    blurb:
+      "Run up a rainy street, dodge puddles, collect coins and umbrellas and keep dry. Choose running, cycling, driving, skating, trekking or swimming in 3D worlds, with no ads and no sign-up.",
+    points: [
+      "Swipe left and right to change lane, swipe up to jump",
+      "Six activities: running, cycling, driving, skating, trekking and swimming",
+      "3D worlds in every season, plus a Classic 2D mode",
+      "Works fully offline, with no ads and no account",
+    ],
+    facts: [
+      ["Platform", "Android"],
+      ["Price", "Free"],
+      ["Works offline", "Yes, it needs no internet connection at all"],
+      ["Account required", "No"],
+      ["Ads", "None in this version"],
+      ["Controls", "Swipe left, right and up"],
+      ["Languages", "16, including English, Tamil, Hindi and Arabic"],
+      ["Data", "Your progress is saved only on your phone"],
+    ],
+    category: "Games",
+    schemaCategory: "GameApplication",
+    os: "Android",
+    free: true,
+    stores: {
+      apple: null,
+      play: "https://play.google.com/store/apps/details?id=in.humanvoice.rainyday",
+    },
+    androidOnly: true,
+    hasPrivacy: false,
+    privacyUrl: "https://iampandiyan.github.io/RainyDayPrivacyPolicy/", // hosted in the old per-app repo (the Play listing uses it); if ads are added later, update this page's wording and that policy
+    hasDelete: false,
+    supportIntro:
+      "If you are experiencing any issues with the game, or want to suggest a new feature, please reach out!",
+    faq: [
+      ["What is Rainy Day?", "A single-player endless-runner game. You run, cycle, drive, skate, trek or swim along a rainy road, dodge puddles and obstacles, and try to stay dry for as long as you can."],
+      ["How do I play?", "Swipe left or right to change lane, swipe up to jump, and tap the speed button to shift up a gear."],
+      ["Is it free, and does it have ads?", "It is free to download and this version has no ads."],
+      ["Does it need internet or an account?", "No. The game works fully offline, there is no sign-in, and your progress is saved only on your phone."],
+      ["Is it available on iPhone?", "Not yet. Rainy Day is on Google Play for Android only."],
+    ],
+    supportFaq: [
+      ["I lost my progress.", "Progress is stored only on your phone, so uninstalling the game or clearing its data removes it. Email us if you need help."],
+      ["The game runs slowly.", "Close other apps and, if you can, try a different world. Email us your phone model and we will look into it."],
     ],
   },
 ];
